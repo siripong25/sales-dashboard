@@ -106,7 +106,7 @@
       <div class="toggle-pill">
         <button class="toggle-btn" id="btnShop">รายร้านค้า</button>
         <button class="toggle-btn active" id="btnMonth">รายเดือน</button>
-      https://script.google.com/macros/s/AKfycbzRCAuvRb8JFSX-qNhGDFCQ1c4wJj6Vyu-uJwJZu0eJ4yvB-fZEX7Qb8ctAH4R_Km3g9A/exec
+      </div>
     </div>
     <div class="svg-box" id="chartBox"></div>
     <div class="chart-tooltip" id="chartTooltip">แตะที่จุดกราฟหรือแท่งสีเพื่อดูรายละเอียดตัวเลข</div>
@@ -116,8 +116,7 @@
 </div>
 
 <script>
-// วาง URL ของ Apps Script Web App (ลงท้ายด้วย /exec) ตรงนี้
-const API_URL = 'วาง_URL_APPS_SCRIPT_ของคุณที่นี่';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzRCAuvRb8JFSX-qNhGDFCQ1c4wJj6Vyu-uJwJZu0eJ4yvB-fZEX7Qb8ctAH4R_Km3g9A/exec';
 
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -134,7 +133,7 @@ let openShops = new Set();
 
 function normalizeSheetRow(r) {
   const keys = Object.keys(r);
-  const compKey = keys.find(k => k.includes('บริษัท')) || keys[0];
+  const compKey = keys.find(k => k === '' || k.includes('บริษัท')) ?? keys[0];
   const mArr = MONTHS_EN.map(m => num(r[m]));
   const totalVal = num(r['ยอดขาย']) || mArr.reduce((a, b) => a + b, 0);
   const activeMonths = mArr.filter(v => v > 0).length || 1;
