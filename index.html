@@ -21,9 +21,7 @@
 
   .status-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 12px; color: var(--sub); }
   .sync-group { display: flex; align-items: center; gap: 8px; }
-  .sync-badge { background: #e2e8f0; color: #475569; padding: 4px 12px; border-radius: 999px; font-weight: 600; }
-  .sync-badge.live { background: #dcfce7; color: #15803d; }
-  .sync-badge.err { background: #fee2e2; color: #b91c1c; }
+  .sync-badge { background: #dcfce7; color: #15803d; padding: 4px 12px; border-radius: 999px; font-weight: 600; }
   .refresh-btn {
     border: 1px solid #e2e8f0; background: #fff; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600;
     padding: 4px 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
@@ -84,16 +82,16 @@
   <div class="status-top">
     <span style="font-weight:700;font-size:14px;color:var(--ink)">Sales Performance Dashboard</span>
     <div class="sync-group">
-      <span class="sync-badge" id="syncStatus">กำลังเชื่อมต่อชีต...</span>
-      <button class="refresh-btn" id="btnRefresh">🔄 อัปเดตทันที</button>
+      <span class="sync-badge" id="syncStatus">● พร้อมใช้งาน</span>
+      <button class="refresh-btn" id="btnRefresh">🔄 อัปเดตข้อมูล</button>
     </div>
   </div>
 
   <div class="kpis">
-    <div class="kpi sky"><div class="kpi-title">ยอดขายรวมสุทธิ</div><div class="kpi-val" id="kpiTotal">-</div></div>
-    <div class="kpi lilac"><div class="kpi-title">ร้านค้าคู่ค้า</div><div class="kpi-val" id="kpiShops">-</div></div>
-    <div class="kpi mint"><div class="kpi-title">บริษัทในเครือ</div><div class="kpi-val" id="kpiComps">-</div></div>
-    <div class="kpi peach"><div class="kpi-title">เฉลี่ยต่อเดือน</div><div class="kpi-val" id="kpiAvg">-</div></div>
+    <div class="kpi sky"><div class="kpi-title">ยอดขายรวมสุทธิ</div><div class="kpi-val" id="kpiTotal">฿29,372,431</div></div>
+    <div class="kpi lilac"><div class="kpi-title">ร้านค้าคู่ค้า</div><div class="kpi-val" id="kpiShops">10 ร้านค้า</div></div>
+    <div class="kpi mint"><div class="kpi-title">บริษัทในเครือ</div><div class="kpi-val" id="kpiComps">14 บริษัท</div></div>
+    <div class="kpi peach"><div class="kpi-title">เฉลี่ยต่อเดือน</div><div class="kpi-val" id="kpiAvg">฿2,670,221</div></div>
   </div>
 
   <div class="chart-card">
@@ -117,76 +115,15 @@
 <script>
 const SHEET_API = 'https://google.com';
 
-const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-const PASTEL_BARS = ['#93c5fd', '#c4b5fd', '#6ee7b7', '#fdba74', '#f9a8d4', '#7dd3fc', '#a78bfa', '#5eead4', '#fcd34d', '#fda4af'];
-
-const fmt = n => Math.round(Number(n) || 0).toLocaleString('th-TH');
-const num = v => Number(String(v ?? '').replace(/,/g, '')) || 0;
-const clean = v => String(v ?? '').replace(/\u00a0/g, ' ').trim();
-const $ = id => document.getElementById(id);
-
-let SALES_DATA = [];
-let currentView = 'month';
-let openShops = new Set();
-
-function normalizeSheetRow(r) {
-  const keys = Object.keys(r);
-  const compKey = keys.find(k => k === '' || k.includes('บริษัท')) ?? keys[0];
-  const mArr = MONTHS_EN.map(m => num(r[m]));
-  const totalVal = num(r['ยอดขาย']) || mArr.reduce((a, b) => a + b, 0);
-  const activeMonths = mArr.filter(v => v > 0).length || 1;
-  const avgVal = num(r['เฉลี่ยต่อเดือน']) || (totalVal / activeMonths);
-  return {
-    company: clean(r[compKey]),
-    shop: clean(r['ร้านค้า']) || 'ไม่ระบุร้าน',
-    prov: clean(r['จังหวัด']).replace(/^จ\./, '') || 'ไม่ระบุจังหวัด',
-    m: mArr, total: totalVal, avg: avgVal
-  };
-}
-
-function getGroupedShops() {
-  const map = {};
-  SALES_DATA.forEach(item => {
-    if (!map[item.shop]) map[item.shop] = { shop: item.shop, total: 0, avg: 0, companies: [] };
-    map[item.shop].total += item.total;
-    map[item.shop].avg += item.avg;
-    map[item.shop].companies.push(item);
-  });
-  return Object.values(map).sort((a, b) => b.total - a.total);
-}
-
-function renderKPIs() {
-  const shops = getGroupedShops();
-  const total = SALES_DATA.reduce((s, d) => s + d.total, 0);
-  const avg = SALES_DATA.reduce((s, d) => s + d.avg, 0);
-  $('kpiTotal').textContent = '฿' + fmt(total);
-  $('kpiShops').textContent = shops.length + ' ร้านค้า';
-  $('kpiComps').textContent = SALES_DATA.length + ' บริษัทลูก';
-  $('kpiAvg').textContent = '฿' + fmt(avg);
-}
-
-function setTip(text) {
-  $('chartTooltip').textContent = text;
-}
-
-function renderMonthView() {
-  $('chartTitle').textContent = 'แนวโน้มยอดขายรายเดือนและป้ายกำกับสถานะ';
-  $('chartHint').textContent = 'วิธีดู: จุดที่สูงที่สุดคือเดือนที่ยอดขายสูงสุด (Peak) แตะที่จุดเพื่อดูยอดเงินของแต่ละเดือน';
-
-  const monthlyTotals = MONTHS_TH.map((_, idx) => SALES_DATA.reduce((s, d) => s + (d.m[idx] || 0), 0));
-  const maxVal = Math.max(...monthlyTotals, 1);
-  const peakIdx = monthlyTotals.indexOf(maxVal);
-  setTip(`เดือนที่ขายดีที่สุด: ${MONTHS_TH[peakIdx]} (฿${fmt(maxVal)})`);
-
-  const W = 800, H = 220, padL = 55, padR = 25, padT = 20, padB = 32;
-  const chartW = W - padL - padR;
-  const chartH = H - padT - padB;
-
-  const pts = monthlyTotals.map((val, i) => {
-    const x = padL + (i / 11) * chartW;
-    const y = padT + chartH - (val / maxVal) * chartH;
-    return { x, y, val, label: MONTHS_TH[i] };
-  });
-
-  const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+const INITIAL_JSON = [
+  {"":"บริษัท เอ จำกัด","ร้านค้า":"ร้านเอ","จังหวัด":"กรุงเทพมหานคร","Jan":161045.28,"Feb":432828,"Mar":644840,"Apr":556640,"May":468440,"Jun":788565.4,"Jul":668427,"Aug":931682.86,"Sep":900585.45,"Oct":705496.03,"Nov":372908.85,"Dec":"","ยอดขาย":6631458.87,"เฉลี่ยต่อเดือน":602859.90},
+  {"":"บริษัท บีเอ จำกัด","ร้านค้า":"ร้านบี","จังหวัด":"จ.นนทบุรี","Jan":0,"Feb":0,"Mar":115897.35,"Apr":288670.06,"May":174704.91,"Jun":154319.3,"Jul":111844.09,"Aug":240131.79,"Sep":185373.30,"Oct":332506.41,"Nov":116228.72,"Dec":"","ยอดขาย":1719675.93,"เฉลี่ยต่อเดือน":156334.18},
+  {"":"บริษัท บีบี จำกัด","ร้านค้า":"ร้านบี","จังหวัด":"กรุงเทพมหานคร","Jan":0,"Feb":0,"Mar":104792.85,"Apr":67913.40,"May":0,"Jun":0,"Jul":52518.15,"Aug":83058.47,"Sep":36295.59,"Oct":191947.02,"Nov":41821.03,"Dec":"","ยอดขาย":578346.51,"เฉลี่ยต่อเดือน":52576.96},
+  {"":"บริษัท บีซี จำกัด","ร้านค้า":"ร้านบี","จังหวัด":"กรุงเทพมหานคร","Jan":0,"Feb":0,"Mar":268811,"Apr":422451.9,"May":197763.71,"Jun":66646.55,"Jul":179394.08,"Aug":355723.66,"Sep":405088.72,"Oct":682594.09,"Nov":195129.51,"Dec":"","ยอดขาย":2773603.22,"เฉลี่ยต่อเดือน":252145.75},
+  {"":"บริษัท ซี จำกัด","ร้านค้า":"ร้านซี","จังหวัด":"กรุงเทพมหานคร","Jan":0,"Feb":0,"Mar":316741.38,"Apr":595965.5,"May":600007.94,"Jun":485768.85,"Jul":477056.65,"Aug":354347.97,"Sep":505562.74,"Oct":630372.12,"Nov":719818.24,"Dec":"","ยอดขาย":4685641.39,"เฉลี่ยต่อเดือน":425967.40},
+  {"":"บริษัท ดี จำกัด","ร้านค้า":"ร้านดี","จังหวัด":"กรุงเทพมหานคร","Jan":225273.6,"Feb":250571.52,"Mar":142544.64,"Apr":369941.76,"May":126600.96,"Jun":316875.36,"Jul":87110.4,"Aug":399567.36,"Sep":253361.28,"Oct":368792.32,"Nov":180768.3,"Dec":"","ยอดขาย":2721407.50,"เฉลี่ยต่อเดือน":247400.68},
+  {"":"บริษัท อีเอ จำกัด","ร้านค้า":"ร้านอี","จังหวัด":"กรุงเทพมหานคร","Jan":0,"Feb":59906.88,"Mar":100163.83,"Apr":56642.5,"May":66408.26,"Jun":83204.07,"Jul":70185.09,"Aug":115862.81,"Sep":60727.23,"Oct":98981.82,"Nov":153001.84,"Dec":"","ยอดขาย":865084.33,"เฉลี่ยต่อเดือน":78644.03},
+  {"":"บริษัท อีบี จำกัด","ร้านค้า":"ร้านอี","จังหวัด":"กรุงเทพมหานคร","Jan":0,"Feb":112165.44,"Mar":105677.76,"Apr":130155.36,"May":212218.56,"Jun":100132.94,"Jul":96511.68,"Aug":241837.92,"Sep":351912.96,"Oct":159811.93,"Nov":281088,"Dec":"","ยอดขาย":1791512.55,"เฉลี่ยต่อเดือน":162864.78},
+  {"":"บริษัท เอฟเอ จำกัด","ร้านค้า":"ร้านเอฟ","จังหวัด":"จ.ปทุมธานี","Jan":0,"Feb":0,"Mar":30630.44,"Apr":357360.38,"May":171528.68,"Jun":236003.74,"Jul":185294.28,"Aug":313891.12,"Sep":289272.04,"Oct":190712.74,"Nov":308320.30,"Dec":"","ยอดขาย":2083013.72,"เฉลี่ยต่อเดือน":189364.88},
+  {"":"บริษัท เอฟบี จำกัด","ร้านค้า":"ร้านเอฟ","จังหวัด":"จ.ปทุมธานี","Jan":"","Feb":"","Mar":"","Apr":"","May":"","Jun":"","Jul":"","Aug":0,"Sep":14663.62,"Oct":0,"Nov":0,"Dec":"","ยอดขาย":14663.62,"เฉลี่ยต่อเดือน":1333.06},
+  {"":"บริษัท จี จำกัด","ร้านค้า":"ร้านจี","จังหวัด":"กรุงเทพมหานคร","Jan":40550.9,"Feb":0,"Mar":335906.84,"Apr":249187.67,"May":329576.01,"Jun":343979.06,"Jul":157200.59,"Aug":366342.61,"Sep":62197.64,"Oct":118093.44,"Nov":0,"Dec":"","ยอดขาย":2003034.76,"เฉลี่ยต่อเดือน":182094.07},
