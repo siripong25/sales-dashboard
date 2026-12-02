@@ -3,175 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sales Dashboard v2</title>
+<title>Sales Dashboard (Live Sync)</title>
 <link rel="preconnect" href="https://googleapis.com">
 <link href="https://googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://jsdelivr.net"></script>
 <style>
   :root {
-    --bg: #f8f9fc;
-    --card: #ffffff;
-    --ink: #1e293b;
-    --sub: #64748b;
-    --line: #f1f5f9;
-    --sky-bg: #e8f4fd;
-    --sky-label: #3b82f6;
-    --lilac-bg: #f3e8ff;
-    --lilac-label: #9333ea;
-    --mint-bg: #dcfce7;
-    --mint-label: #16a34a;
-    --peach-bg: #ffedd5;
-    --peach-label: #ea580c;
+    --bg: #f8f9fc; --card: #ffffff; --ink: #1e293b; --sub: #64748b; --line: #f1f5f9;
+    --sky-bg: #e8f4fd; --sky-label: #3b82f6;
+    --lilac-bg: #f3e8ff; --lilac-label: #9333ea;
+    --mint-bg: #dcfce7; --mint-label: #16a34a;
+    --peach-bg: #ffedd5; --peach-label: #ea580c;
     --badge-mint: #10b981;
   }
-
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: var(--bg);
-    color: var(--ink);
-    font-family: 'Noto Sans Thai', system-ui, sans-serif;
-    line-height: 1.5;
-    padding: 20px 16px 40px;
-  }
+  body { background: var(--bg); color: var(--ink); font-family: 'Noto Sans Thai', system-ui, sans-serif; line-height: 1.5; padding: 20px 16px 40px; }
   .container { max-width: 960px; margin: 0 auto; }
 
-  .status-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-    font-size: 12px;
-    color: var(--sub);
-  }
-  .sync-badge {
-    background: #e2e8f0;
-    color: #475569;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-weight: 600;
-  }
+  .status-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 12px; color: var(--sub); }
+  .sync-group { display: flex; align-items: center; gap: 8px; }
+  .sync-badge { background: #e2e8f0; color: #475569; padding: 4px 12px; border-radius: 999px; font-weight: 600; }
   .sync-badge.live { background: #dcfce7; color: #15803d; }
+  .sync-badge.err { background: #fee2e2; color: #b91c1c; }
+  .refresh-btn {
+    border: 1px solid #e2e8f0; background: #fff; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600;
+    padding: 4px 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .refresh-btn:active { transform: scale(0.96); }
 
-  /* 4 Pastel KPI Cards */
-  .kpis {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 14px;
-    margin-bottom: 20px;
-  }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
   @media (max-width: 768px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
-  .kpi {
-    border-radius: 18px;
-    padding: 18px 20px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
-  }
+  .kpi { border-radius: 18px; padding: 18px 20px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02); }
   .kpi.sky { background: var(--sky-bg); }
   .kpi.lilac { background: var(--lilac-bg); }
   .kpi.mint { background: var(--mint-bg); }
   .kpi.peach { background: var(--peach-bg); }
-
   .kpi-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
   .kpi.sky .kpi-title { color: var(--sky-label); }
   .kpi.lilac .kpi-title { color: var(--lilac-label); }
   .kpi.mint .kpi-title { color: var(--mint-label); }
   .kpi.peach .kpi-title { color: var(--peach-label); }
-
   .kpi-val { font-size: 22px; font-weight: 700; color: var(--ink); }
 
-  /* Chart Card */
-  .chart-card {
-    background: var(--card);
-    border-radius: 22px;
-    padding: 22px 24px;
-    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03);
-    margin-bottom: 20px;
-  }
-  .chart-header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 18px;
-  }
+  .chart-card { background: var(--card); border-radius: 22px; padding: 22px 24px; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03); margin-bottom: 20px; }
+  .chart-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
   .chart-title { font-size: 15px; font-weight: 600; color: #334155; }
   .chart-hint { font-size: 12px; color: var(--sub); margin-top: 2px; }
 
-  .toggle-pill {
-    display: inline-flex;
-    background: #f1f5f9;
-    padding: 4px;
-    border-radius: 999px;
-  }
-  .toggle-btn {
-    border: none;
-    background: transparent;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--sub);
-    padding: 6px 16px;
-    border-radius: 999px;
-    cursor: pointer;
-  }
-  .toggle-btn.active {
-    background: #ffffff;
-    color: var(--ink);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-  }
-  .chart-wrap { position: relative; height: 250px; width: 100%; }
+  .toggle-pill { display: inline-flex; background: #f1f5f9; padding: 4px; border-radius: 999px; }
+  .toggle-btn { border: none; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: var(--sub); padding: 6px 16px; border-radius: 999px; cursor: pointer; transition: all 0.2s; }
+  .toggle-btn.active { background: #ffffff; color: var(--ink); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); }
 
-  /* List Card */
-  .list-card {
-    background: var(--card);
-    border-radius: 22px;
-    padding: 8px 24px;
-    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03);
+  .svg-box { width: 100%; overflow-x: auto; }
+  svg.chart-svg { width: 100%; min-width: 520px; height: 240px; display: block; }
+  .chart-tooltip {
+    text-align: center; font-size: 13px; font-weight: 600; color: #5e4db2;
+    background: #f5f3ff; padding: 6px 12px; border-radius: 10px; margin-top: 8px;
   }
+
+  .list-card { background: var(--card); border-radius: 22px; padding: 8px 24px; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03); }
   .list-row { border-bottom: 1px solid var(--line); }
   .list-row:last-child { border-bottom: none; }
-
-  .row-main {
-    display: grid;
-    grid-template-columns: 1.2fr auto 1fr;
-    align-items: center;
-    padding: 16px 4px;
-    gap: 12px;
-    cursor: pointer;
-  }
+  .row-main { display: grid; grid-template-columns: 1.2fr auto 1fr; align-items: center; padding: 16px 4px; gap: 12px; cursor: pointer; }
   .row-main:hover { background: #fafbfe; }
   .row-name { font-size: 15px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; }
   .row-sub { font-size: 12px; font-weight: 400; color: var(--sub); }
 
-  .status-pill {
-    background: var(--badge-mint);
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 4px 14px;
-    border-radius: 999px;
-    white-space: nowrap;
-    text-align: center;
-  }
+  .status-pill { background: var(--badge-mint); color: #ffffff; font-size: 12px; font-weight: 600; padding: 4px 14px; border-radius: 999px; white-space: nowrap; text-align: center; }
   .status-pill.pending { background: #e2e8f0; color: #64748b; }
   .row-amount { text-align: right; font-size: 15.5px; font-weight: 700; color: var(--ink); }
 
-  .sub-list {
-    display: none;
-    background: #f8fafc;
-    border-radius: 14px;
-    padding: 10px 16px;
-    margin-bottom: 14px;
-  }
+  .sub-list { display: none; background: #f8fafc; border-radius: 14px; padding: 10px 16px; margin-bottom: 14px; }
   .list-row.open .sub-list { display: block; }
-  .sub-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 0;
-    border-bottom: 1px dashed #e2e8f0;
-    font-size: 13.5px;
-  }
+  .sub-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed #e2e8f0; font-size: 13.5px; }
   .sub-item:last-child { border-bottom: none; }
   .sub-prov { font-size: 11.5px; color: var(--sub); margin-left: 6px; }
   .sub-val { font-weight: 600; color: #334155; }
@@ -179,74 +82,42 @@
 </head>
 <body>
 <div class="container">
-
   <div class="status-top">
-    <span>Sales Performance Dashboard</span>
-    <span class="sync-badge" id="syncStatus">กำลังโหลดข้อมูล...</span>
+    <span style="font-weight:700;font-size:14px;color:var(--ink)">Sales Performance Dashboard</span>
+    <div class="sync-group">
+      <span class="sync-badge" id="syncStatus">กำลังเชื่อมต่อชีต...</span>
+      <button class="refresh-btn" id="btnRefresh">🔄 อัปเดตทันที</button>
+    </div>
   </div>
 
-  <!-- 1. KPI Cards -->
   <div class="kpis">
-    <div class="kpi sky">
-      <div class="kpi-title">ยอดขายรวมสุทธิ</div>
-      <div class="kpi-val" id="kpiTotal">-</div>
-https://script.google.com/macros/s/AKfycbyi_PpEZvkQHiydkylIEDkr1_u6B53MNs2S5Ia7sUDkRg4YK6AYv-UMtUhdSbMiNubJfA/exec
-    <div class="kpi lilac">
-      <div class="kpi-title">ร้านค้าคู่ค้า</div>
-      <div class="kpi-val" id="kpiShops">-</div>
-    </div>
-    <div class="kpi mint">
-      <div class="kpi-title">บริษัทในเครือ</div>
-      <div class="kpi-val" id="kpiComps">-</div>
-    </div>
-    <div class="kpi peach">
-      <div class="kpi-title">เฉลี่ยต่อเดือน</div>
-      <div class="kpi-val" id="kpiAvg">-</div>
-    </div>
+    <div class="kpi sky"><div class="kpi-title">ยอดขายรวมสุทธิ</div><div class="kpi-val" id="kpiTotal">-</div></div>
+    <div class="kpi lilac"><div class="kpi-title">ร้านค้าคู่ค้า</div><div class="kpi-val" id="kpiShops">-</div></div>
+    <div class="kpi mint"><div class="kpi-title">บริษัทในเครือ</div><div class="kpi-val" id="kpiComps">-</div></div>
+    <div class="kpi peach"><div class="kpi-title">เฉลี่ยต่อเดือน</div><div class="kpi-val" id="kpiAvg">-</div></div>
   </div>
 
-  <!-- 2. Chart Card -->
   <div class="chart-card">
     <div class="chart-header">
       <div>
         <div class="chart-title" id="chartTitle">แนวโน้มยอดขายรายเดือนและป้ายกำกับสถานะ</div>
-        <div class="chart-hint" id="chartHint">วิธีดู: จุดที่สูงที่สุดคือเดือนที่ยอดขายสูงสุด (Peak) แตะที่จุดเพื่อดูยอดเงินของแต่ละเดือน</div>
+        <div class="chart-hint" id="chartHint">วิธีดู: จุดที่สูงที่สุดคือเดือนที่ยอดขายสูงสุด (Peak) แตะที่จุดหรือแท่งเพื่อดูยอดเงิน</div>
       </div>
       <div class="toggle-pill">
         <button class="toggle-btn" id="btnShop">รายร้านค้า</button>
         <button class="toggle-btn active" id="btnMonth">รายเดือน</button>
-      </div>
+      https://script.google.com/macros/s/AKfycbzRCAuvRb8JFSX-qNhGDFCQ1c4wJj6Vyu-uJwJZu0eJ4yvB-fZEX7Qb8ctAH4R_Km3g9A/exec
     </div>
-    <div class="chart-wrap">
-      <canvas id="mainChart"></canvas>
-    </div>
+    <div class="svg-box" id="chartBox"></div>
+    <div class="chart-tooltip" id="chartTooltip">แตะที่จุดกราฟหรือแท่งสีเพื่อดูรายละเอียดตัวเลข</div>
   </div>
 
-  <!-- 3. Bottom List Card -->
   <div class="list-card" id="listContainer"></div>
-
 </div>
 
 <script>
-// นำ URL ของ Apps Script Web App (ลงท้ายด้วย /exec) มาวางใส่ในช่อง API_URL ด้านล่างนี้
-const API_URL = '';
-
-const FALLBACK_ROWS = [
-  ["บริษัท เอ จำกัด", "ร้านเอ", "กรุงเทพมหานคร", 161045.28, 432828, 644840, 556640, 468440, 788565.4, 668427, 931682.86, 900585.45, 705496.03, 372908.85, 0, 6631458.87, 602859.90],
-  ["บริษัท บีเอ จำกัด", "ร้านบี", "นนทบุรี", 0, 0, 115897.35, 288670.06, 174704.91, 154319.3, 111844.09, 240131.79, 185373.3, 332506.41, 116228.72, 0, 1719675.93, 156334.18],
-  ["บริษัท บีบี จำกัด", "ร้านบี", "กรุงเทพมหานคร", 0, 0, 104792.85, 67913.4, 0, 0, 52518.15, 83058.47, 36295.59, 191947.02, 41821.03, 0, 578346.51, 52576.96],
-  ["บริษัท บีซี จำกัด", "ร้านบี", "กรุงเทพมหานคร", 0, 0, 268811, 422451.9, 197763.71, 66646.55, 179394.08, 355723.66, 405088.72, 682594.09, 195129.51, 0, 2773603.22, 252145.75],
-  ["บริษัท ซี จำกัด", "ร้านซี", "กรุงเทพมหานคร", 0, 0, 316741.38, 595965.5, 600007.94, 485768.85, 477056.65, 354347.97, 505562.74, 630372.12, 719818.24, 0, 4685641.39, 425967.40],
-  ["บริษัท ดี จำกัด", "ร้านดี", "กรุงเทพมหานคร", 225273.6, 250571.52, 142544.64, 369941.76, 126600.96, 316875.36, 87110.4, 399567.36, 253361.28, 368792.32, 180768.3, 0, 2721407.50, 247400.68],
-  ["บริษัท อีเอ จำกัด", "ร้านอี", "กรุงเทพมหานคร", 0, 59906.88, 100163.83, 56642.5, 66408.26, 83204.07, 70185.09, 115862.81, 60727.23, 98981.82, 153001.84, 0, 865084.33, 78644.03],
-  ["บริษัท อีบี จำกัด", "ร้านอี", "กรุงเทพมหานคร", 0, 112165.44, 105677.76, 130155.36, 212218.56, 100132.94, 96511.68, 241837.92, 351912.96, 159811.93, 281088, 0, 1791512.55, 162864.78],
-  ["บริษัท เอฟเอ จำกัด", "ร้านเอฟ", "ปทุมธานี", 0, 0, 30630.44, 357360.38, 171528.68, 236003.74, 185294.28, 313891.12, 289272.04, 190712.74, 308320.3, 0, 2083013.72, 189364.88],
-  ["บริษัท เอฟบี จำกัด", "ร้านเอฟ", "ปทุมธานี", 0, 0, 0, 0, 0, 0, 0, 14663.62, 0, 0, 0, 0, 14663.62, 1333.06],
-  ["บริษัท จี จำกัด", "ร้านจี", "กรุงเทพมหานคร", 40550.9, 0, 335906.84, 249187.67, 329576.01, 343979.06, 157200.59, 366342.61, 62197.64, 118093.44, 0, 0, 2003034.76, 182094.07],
-  ["บริษัท เอช จำกัด", "ร้านเอช", "กรุงเทพมหานคร", 0, 0, 0, 404154, 39866, 85724, 0, 177456.5, 138000, 90000, 370995, 0, 1306195.50, 118745.05],
-  ["บริษัท ไอ จำกัด", "ร้านไอ", "กรุงเทพมหานคร", 0, 143712.1, 96877.9, 38514, 94472, 0, 202830.6, 144595, 0, 312375, 152439, 0, 1185815.60, 107801.42],
-  ["บริษัท เจ จำกัด", "ร้านเจ", "กรุงเทพมหานคร", 0, 0, 135926, 0, 168021, 135926, 135926, 0, 240590, 0, 193550, 0, 1009939.00, 91812.64]
-];
+// วาง URL ของ Apps Script Web App (ลงท้ายด้วย /exec) ตรงนี้
+const API_URL = 'วาง_URL_APPS_SCRIPT_ของคุณที่นี่';
 
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -258,20 +129,66 @@ const clean = v => String(v ?? '').replace(/\u00a0/g, ' ').trim();
 const $ = id => document.getElementById(id);
 
 let SALES_DATA = [];
-let chartInstance = null;
-
-function mapArrayRow(arr) {
-  return {
-    company: arr[0],
-    shop: arr[1],
-    prov: arr[2],
-    m: arr.slice(3, 15),
-    total: arr[15],
-    avg: arr[16]
-  };
-}
+let currentView = 'month';
+let openShops = new Set();
 
 function normalizeSheetRow(r) {
   const keys = Object.keys(r);
   const compKey = keys.find(k => k.includes('บริษัท')) || keys[0];
   const mArr = MONTHS_EN.map(m => num(r[m]));
+  const totalVal = num(r['ยอดขาย']) || mArr.reduce((a, b) => a + b, 0);
+  const activeMonths = mArr.filter(v => v > 0).length || 1;
+  const avgVal = num(r['เฉลี่ยต่อเดือน']) || (totalVal / activeMonths);
+  return {
+    company: clean(r[compKey]),
+    shop: clean(r['ร้านค้า']) || 'ไม่ระบุร้าน',
+    prov: clean(r['จังหวัด']).replace(/^จ\./, '') || 'ไม่ระบุจังหวัด',
+    m: mArr, total: totalVal, avg: avgVal
+  };
+}
+
+function getGroupedShops() {
+  const map = {};
+  SALES_DATA.forEach(item => {
+    if (!map[item.shop]) map[item.shop] = { shop: item.shop, total: 0, avg: 0, companies: [] };
+    map[item.shop].total += item.total;
+    map[item.shop].avg += item.avg;
+    map[item.shop].companies.push(item);
+  });
+  return Object.values(map).sort((a, b) => b.total - a.total);
+}
+
+function renderKPIs() {
+  const shops = getGroupedShops();
+  const total = SALES_DATA.reduce((s, d) => s + d.total, 0);
+  const avg = SALES_DATA.reduce((s, d) => s + d.avg, 0);
+  $('kpiTotal').textContent = '฿' + fmt(total);
+  $('kpiShops').textContent = shops.length + ' ร้านค้า';
+  $('kpiComps').textContent = SALES_DATA.length + ' บริษัทลูก';
+  $('kpiAvg').textContent = '฿' + fmt(avg);
+}
+
+function setTip(text) {
+  $('chartTooltip').textContent = text;
+}
+
+function renderMonthView() {
+  $('chartTitle').textContent = 'แนวโน้มยอดขายรายเดือนและป้ายกำกับสถานะ';
+  $('chartHint').textContent = 'วิธีดู: จุดที่สูงที่สุดคือเดือนที่ยอดขายสูงสุด (Peak) แตะที่จุดเพื่อดูยอดเงินของแต่ละเดือน';
+
+  const monthlyTotals = MONTHS_TH.map((_, idx) => SALES_DATA.reduce((s, d) => s + (d.m[idx] || 0), 0));
+  const maxVal = Math.max(...monthlyTotals, 1);
+  const peakIdx = monthlyTotals.indexOf(maxVal);
+  setTip(`เดือนที่ขายดีที่สุด: ${MONTHS_TH[peakIdx]} (฿${fmt(maxVal)})`);
+
+  const W = 800, H = 220, padL = 55, padR = 25, padT = 20, padB = 32;
+  const chartW = W - padL - padR;
+  const chartH = H - padT - padB;
+
+  const pts = monthlyTotals.map((val, i) => {
+    const x = padL + (i / 11) * chartW;
+    const y = padT + chartH - (val / maxVal) * chartH;
+    return { x, y, val, label: MONTHS_TH[i] };
+  });
+
+  const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
