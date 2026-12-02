@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sales Dashboard (Live Sync)</title>
+<title>Sales Dashboard</title>
 <link rel="preconnect" href="https://googleapis.com">
 <link href="https://googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -28,7 +28,6 @@
     border: 1px solid #e2e8f0; background: #fff; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600;
     padding: 4px 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
   }
-  .refresh-btn:active { transform: scale(0.96); }
 
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
   @media (max-width: 768px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
@@ -49,8 +48,8 @@
   .chart-title { font-size: 15px; font-weight: 600; color: #334155; }
   .chart-hint { font-size: 12px; color: var(--sub); margin-top: 2px; }
 
-  .toggle-pill { display: inline-flex; background: #f1f5f9; padding: 4px; border-radius: 999px; }
-  .toggle-btn { border: none; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: var(--sub); padding: 6px 16px; border-radius: 999px; cursor: pointer; transition: all 0.2s; }
+  .toggle-pill { display: inline-flex; background: #f1f5f9; padding: 4px; border-radius: 999px; flex-shrink: 0; }
+  .toggle-btn { border: none; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: var(--sub); padding: 6px 16px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
   .toggle-btn.active { background: #ffffff; color: var(--ink); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); }
 
   .svg-box { width: 100%; overflow-x: auto; }
@@ -116,7 +115,7 @@
 </div>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbzRCAuvRb8JFSX-qNhGDFCQ1c4wJj6Vyu-uJwJZu0eJ4yvB-fZEX7Qb8ctAH4R_Km3g9A/exec';
+const SHEET_API = 'https://google.com';
 
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
