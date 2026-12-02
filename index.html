@@ -2,128 +2,152 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sales Dashboard</title>
-<link rel="preconnect" href="https://googleapis.com">
-<link href="https://googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://googleapis.com" rel="stylesheet">
 <style>
-  :root {
-    --bg: #f8f9fc; --card: #ffffff; --ink: #1e293b; --sub: #64748b; --line: #f1f5f9;
-    --sky-bg: #e8f4fd; --sky-label: #3b82f6;
-    --lilac-bg: #f3e8ff; --lilac-label: #9333ea;
-    --mint-bg: #dcfce7; --mint-label: #16a34a;
-    --peach-bg: #ffedd5; --peach-label: #ea580c;
-    --badge-mint: #10b981;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--ink); font-family: 'Noto Sans Thai', system-ui, sans-serif; line-height: 1.5; padding: 20px 16px 40px; }
-  .container { max-width: 960px; margin: 0 auto; }
-
-  .status-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 12px; color: var(--sub); }
-  .sync-group { display: flex; align-items: center; gap: 8px; }
-  .sync-badge { background: #dcfce7; color: #15803d; padding: 4px 12px; border-radius: 999px; font-weight: 600; }
-  .refresh-btn {
-    border: 1px solid #e2e8f0; background: #fff; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600;
-    padding: 4px 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
-  }
-
-  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
-  @media (max-width: 768px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
-  .kpi { border-radius: 18px; padding: 18px 20px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02); }
-  .kpi.sky { background: var(--sky-bg); }
-  .kpi.lilac { background: var(--lilac-bg); }
-  .kpi.mint { background: var(--mint-bg); }
-  .kpi.peach { background: var(--peach-bg); }
-  .kpi-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-  .kpi.sky .kpi-title { color: var(--sky-label); }
-  .kpi.lilac .kpi-title { color: var(--lilac-label); }
-  .kpi.mint .kpi-title { color: var(--mint-label); }
-  .kpi.peach .kpi-title { color: var(--peach-label); }
-  .kpi-val { font-size: 22px; font-weight: 700; color: var(--ink); }
-
-  .chart-card { background: var(--card); border-radius: 22px; padding: 22px 24px; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03); margin-bottom: 20px; }
-  .chart-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
-  .chart-title { font-size: 15px; font-weight: 600; color: #334155; }
-  .chart-hint { font-size: 12px; color: var(--sub); margin-top: 2px; }
-
-  .toggle-pill { display: inline-flex; background: #f1f5f9; padding: 4px; border-radius: 999px; flex-shrink: 0; }
-  .toggle-btn { border: none; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: var(--sub); padding: 6px 16px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
-  .toggle-btn.active { background: #ffffff; color: var(--ink); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); }
-
-  .svg-box { width: 100%; overflow-x: auto; }
-  svg.chart-svg { width: 100%; min-width: 520px; height: 240px; display: block; }
-  .chart-tooltip {
-    text-align: center; font-size: 13px; font-weight: 600; color: #5e4db2;
-    background: #f5f3ff; padding: 6px 12px; border-radius: 10px; margin-top: 8px;
-  }
-
-  .list-card { background: var(--card); border-radius: 22px; padding: 8px 24px; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03); }
-  .list-row { border-bottom: 1px solid var(--line); }
-  .list-row:last-child { border-bottom: none; }
-  .row-main { display: grid; grid-template-columns: 1.2fr auto 1fr; align-items: center; padding: 16px 4px; gap: 12px; cursor: pointer; }
-  .row-main:hover { background: #fafbfe; }
-  .row-name { font-size: 15px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; }
-  .row-sub { font-size: 12px; font-weight: 400; color: var(--sub); }
-
-  .status-pill { background: var(--badge-mint); color: #ffffff; font-size: 12px; font-weight: 600; padding: 4px 14px; border-radius: 999px; white-space: nowrap; text-align: center; }
-  .status-pill.pending { background: #e2e8f0; color: #64748b; }
-  .row-amount { text-align: right; font-size: 15.5px; font-weight: 700; color: var(--ink); }
-
-  .sub-list { display: none; background: #f8fafc; border-radius: 14px; padding: 10px 16px; margin-bottom: 14px; }
-  .list-row.open .sub-list { display: block; }
-  .sub-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed #e2e8f0; font-size: 13.5px; }
-  .sub-item:last-child { border-bottom: none; }
-  .sub-prov { font-size: 11.5px; color: var(--sub); margin-left: 6px; }
-  .sub-val { font-weight: 600; color: #334155; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#f8f9fc;color:#1e293b;font-family:'Noto Sans Thai',sans-serif;padding:16px}
+  .wrap{max-width:960px;margin:0 auto}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:13px}
+  .btn{border:1px solid #e2e8f0;background:#fff;padding:5px 12px;border-radius:99px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  @media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{padding:16px;border-radius:16px}
+  .kpi small{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
+  .kpi b{font-size:20px}
+  .c1{background:#e8f4fd}.c1 small{color:#3b82f6}
+  .c2{background:#f3e8ff}.c2 small{color:#9333ea}
+  .c3{background:#dcfce7}.c3 small{color:#16a34a}
+  .c4{background:#ffedd5}.c4 small{color:#ea580c}
+  .card{background:#fff;border-radius:20px;padding:18px;box-shadow:0 2px 12px rgba(0,0,0,.03);margin-bottom:16px}
+  .chead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+  .tabs{display:inline-flex;background:#f1f5f9;padding:3px;border-radius:99px}
+  .tab{border:none;background:transparent;padding:5px 14px;border-radius:99px;font:inherit;font-size:13px;font-weight:600;color:#64748b;cursor:pointer}
+  .tab.on{background:#fff;color:#1e293b;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .tip{text-align:center;font-size:12px;font-weight:600;color:#5e4db2;background:#f5f3ff;padding:6px;border-radius:8px;margin-top:8px}
+  .row{border-bottom:1px solid #f1f5f9}.row:last-child{border:0}
+  .rmain{display:grid;grid-template-columns:1.2fr auto 1fr;align-items:center;padding:14px 4px;gap:8px;cursor:pointer}
+  .pill{background:#10b981;color:#fff;font-size:11px;font-weight:600;padding:3px 12px;border-radius:99px}
+  .pill.off{background:#e2e8f0;color:#64748b}
+  .amt{text-align:right;font-weight:700}
+  .sub{display:none;background:#f8fafc;border-radius:12px;padding:8px 14px;margin-bottom:12px}
+  .row.open .sub{display:block}
+  .sitem{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #e2e8f0;font-size:13px}
+  .sitem:last-child{border:0}
 </style>
 </head>
 <body>
-<div class="container">
-  <div class="status-top">
-    <span style="font-weight:700;font-size:14px;color:var(--ink)">Sales Performance Dashboard</span>
-    <div class="sync-group">
-      <span class="sync-badge" id="syncStatus">● พร้อมใช้งาน</span>
-      <button class="refresh-btn" id="btnRefresh">🔄 อัปเดตข้อมูล</button>
-    </div>
+<div class="wrap">
+  <div class="top">
+    <b>Sales Performance Dashboard</b>
+    <div><span id="st" style="color:#16a34a;font-weight:600;margin-right:6px">● กำลังโหลด...</span><button class="btn" onclick="load()">🔄 อัปเดต</button></div>
   </div>
-
-  <div class="kpis">
-    <div class="kpi sky"><div class="kpi-title">ยอดขายรวมสุทธิ</div><div class="kpi-val" id="kpiTotal">-</div></div>
-    <div class="kpi lilac"><div class="kpi-title">ร้านค้าคู่ค้า</div><div class="kpi-val" id="kpiShops">-</div></div>
-    <div class="kpi mint"><div class="kpi-title">บริษัทในเครือ</div><div class="kpi-val" id="kpiComps">-</div></div>
-    <div class="kpi peach"><div class="kpi-title">เฉลี่ยต่อเดือน</div><div class="kpi-val" id="kpiAvg">-</div></div>
-  </div>
-
-  <div class="chart-card">
-    <div class="chart-header">
-      <div>
-        <div class="chart-title" id="chartTitle">กราฟแท่งหลากสีเปรียบเทียบยอดขายรายร้านค้า</div>
-        <div class="chart-hint" id="chartHint">วิธีดู: แท่งที่สูงที่สุดคือร้านค้าที่ทำยอดขายรวมสูงสุด (คลิกที่ชื่อร้านด้านล่างเพื่อดูยอดบริษัทลูก)</div>
-      </div>
-      <div class="toggle-pill">
-        <button class="toggle-btn active" id="btnShop">รายร้านค้า</button>
-        <button class="toggle-btn" id="btnMonth">รายเดือน</button>
+  <div class="kpis" id="kpis"></div>
+  <div class="card">
+    <div class="chead">
+      <b id="ctitle" style="font-size:14px">ยอดขายรวมรายร้านค้า</b>
+      <div class="tabs">
+        <button class="tab on" id="tShop" onclick="setTab('shop')">รายร้านค้า</button>
+        <button class="tab" id="tMonth" onclick="setTab('month')">รายเดือน</button>
       </div>
     </div>
-    <div class="svg-box" id="chartBox"></div>
-    <div class="chart-tooltip" id="chartTooltip">กำลังโหลดกราฟ...</div>
+    <div id="chart" style="overflow-x:auto"></div>
+    <div class="tip" id="tip">แตะที่แท่งสีหรือจุดกราฟเพื่อดูยอดเงิน</div>
   </div>
-
-  <div class="list-card" id="listContainer"></div>
+  <div class="card" style="padding:4px 18px" id="list"></div>
 </div>
-
 <script>
-const SHEET_API = 'https://google.com';
+const API = 'https://google.com';
+const MEN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MTH = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const COLS = ['#93c5fd','#c4b5fd','#6ee7b7','#fdba74','#f9a8d4','#7dd3fc','#a78bfa','#5eead4','#fcd34d','#fda4af'];
+let DATA = [], VIEW = 'shop';
+const fmt = n => Math.round(Number(n)||0).toLocaleString('th-TH');
+const num = v => Number(String(v||'').replace(/,/g,''))||0;
 
-const INITIAL_JSON = [
-  {"":"บริษัท เอ จำกัด","ร้านค้า":"ร้านเอ","จังหวัด":"กรุงเทพมหานคร","Jan":161045.28,"Feb":432828,"Mar":644840,"Apr":556640,"May":468440,"Jun":788565.4,"Jul":668427,"Aug":931682.86,"Sep":900585.45,"Oct":705496.03,"Nov":372908.85,"Dec":"","ยอดขาย":6631458.87,"เฉลี่ยต่อเดือน":602859.90},
-  {"":"บริษัท บีเอ จำกัด","ร้านค้า":"ร้านบี","จังหวัด":"จ.นนทบุรี","Jan":0,"Feb":0,"Mar":115897.35,"Apr":288670.06,"May":174704.91,"Jun":154319.3,"Jul":111844.09,"Aug":240131.79,"Sep":185373.30,"Oct":332506.41,"Nov":116228.72,"Dec":"","ยอดขาย":1719675.93,"เฉลี่ยต่อเดือน":156334.18},
-  {"":"บริษัท บีบี จำกัด","ร้านค้า":"ร้านบี","จังหวัด":"กรุงเทพมหานคร","Jan":0,"Feb":0,"Mar":104792.85,"Apr":67913.40,"May":0,"Jun":0,"Jul":52518.15,"Aug":83058.47,"Sep":36295.59,"Oct":191947.02,"Nov":41821.03,"Dec":"","ยอดขาย":578346.51,"เฉลี่ยต่อเดือน":52576.96},
-  {"":"บริษัท บีซี จำกัด","ร้านค้า":"ร้านบี","จังหวัด":"กรุงเทพมหานคร","Jan":0,"Feb":0,"Mar":268811,"Apr":422451.9,"May":197763.71,"Jun":66646.55,"Jul":179394.08,"Aug":355723.66,"Sep":405088.72,"Oct":682594.09,"Nov":195129.51,"Dec":"","ยอดขาย":2773603.22,"เฉลี่ยต่อเดือน":252145.75},
-  {"":"บริษัท ซี จำกัด","ร้านค้า":"ร้านซี","จังหวัด":"กรุงเทพมหานคร","Jan":0,"Feb":0,"Mar":316741.38,"Apr":595965.5,"May":600007.94,"Jun":485768.85,"Jul":477056.65,"Aug":354347.97,"Sep":505562.74,"Oct":630372.12,"Nov":719818.24,"Dec":"","ยอดขาย":4685641.39,"เฉลี่ยต่อเดือน":425967.40},
-  {"":"บริษัท ดี จำกัด","ร้านค้า":"ร้านดี","จังหวัด":"กรุงเทพมหานคร","Jan":225273.6,"Feb":250571.52,"Mar":142544.64,"Apr":369941.76,"May":126600.96,"Jun":316875.36,"Jul":87110.4,"Aug":399567.36,"Sep":253361.28,"Oct":368792.32,"Nov":180768.3,"Dec":"","ยอดขาย":2721407.50,"เฉลี่ยต่อเดือน":247400.68},
-  {"":"บริษัท อีเอ จำกัด","ร้านค้า":"ร้านอี","จังหวัด":"กรุงเทพมหานคร","Jan":0,"Feb":59906.88,"Mar":100163.83,"Apr":56642.5,"May":66408.26,"Jun":83204.07,"Jul":70185.09,"Aug":115862.81,"Sep":60727.23,"Oct":98981.82,"Nov":153001.84,"Dec":"","ยอดขาย":865084.33,"เฉลี่ยต่อเดือน":78644.03},
-  {"":"บริษัท อีบี จำกัด","ร้านค้า":"ร้านอี","จังหวัด":"กรุงเทพมหานคร","Jan":0,"Feb":112165.44,"Mar":105677.76,"Apr":130155.36,"May":212218.56,"Jun":100132.94,"Jul":96511.68,"Aug":241837.92,"Sep":351912.96,"Oct":159811.93,"Nov":281088,"Dec":"","ยอดขาย":1791512.55,"เฉลี่ยต่อเดือน":162864.78},
-  {"":"บริษัท เอฟเอ จำกัด","ร้านค้า":"ร้านเอฟ","จังหวัด":"จ.ปทุมธานี","Jan":0,"Feb":0,"Mar":30630.44,"Apr":357360.38,"May":171528.68,"Jun":236003.74,"Jul":185294.28,"Aug":313891.12,"Sep":289272.04,"Oct":190712.74,"Nov":308320.30,"Dec":"","ยอดขาย":2083013.72,"เฉลี่ยต่อเดือน":189364.88},
-  {"":"บริษัท เอฟบี จำกัด","ร้านค้า":"ร้านเอฟ","จังหวัด":"จ.ปทุมธานี","Jan":"","Feb":"","Mar":"","Apr":"","May":"","Jun":"","Jul":"","Aug":0,"Sep":14663.62,"Oct":0,"Nov":0,"Dec":"","ยอดขาย":14663.62,"เฉลี่ยต่อเดือน":1333.06},
-  {"":"บริษัท จี จำกัด","ร้านค้า":"ร้านจี","จังหวัด":"กรุงเทพมหานคร","Jan":40550.9,"Feb":0,"Mar":335906.84,"Apr":249187.67,"May":329576.01,"Jun":343979.06,"Jul":157200.59,"Aug":366342.61,"Sep":62197.64,"Oct":118093.44,"Nov":0,"Dec":"","ยอดขาย":2003034.76,"เฉลี่ยต่อเดือน":182094.07},
+function setTab(v) {
+  VIEW = v;
+  document.getElementById('tShop').className = 'tab' + (v==='shop'?' on':'');
+  document.getElementById('tMonth').className = 'tab' + (v==='month'?' on':'');
+  draw();
+}
+
+function draw() {
+  const shops = {};
+  DATA.forEach(d => {
+    if(!shops[d.shop]) shops[d.shop] = {name:d.shop, total:0, items:[]};
+    shops[d.shop].total += d.total;
+    shops[d.shop].items.push(d);
+  });
+  const sArr = Object.values(shops).sort((a,b) => b.total - a.total);
+  const tot = DATA.reduce((s,d) => s + d.total, 0);
+  const avg = DATA.reduce((s,d) => s + d.avg, 0);
+
+  document.getElementById('kpis').innerHTML =
+    `<div class="kpi c1"><small>ยอดขายรวมสุทธิ</small><b>฿${fmt(tot)}</b></div>` +
+    `<div class="kpi c2"><small>ร้านค้าคู่ค้า</small><b>${sArr.length} ร้านค้า</b></div>` +
+    `<div class="kpi c3"><small>บริษัทในเครือ</small><b>${DATA.length} บริษัท</b></div>` +
+    `<div class="kpi c4"><small>เฉลี่ยต่อเดือน</small><b>฿${fmt(avg)}</b></div>`;
+
+  if (VIEW === 'shop') {
+    document.getElementById('ctitle').textContent = 'ยอดขายรวมรายร้านค้า (คลิกที่ร้านเพื่อดูบริษัทลูก)';
+    const max = Math.max(...sArr.map(s=>s.total), 1);
+    const W = 720, H = 200, sw = 650 / Math.max(sArr.length, 1), bw = Math.min(36, sw*0.6);
+    const bars = sArr.map((s,i) => {
+      const h = (s.total/max)*150, x = 50 + i*sw + (sw-bw)/2, y = 170 - h;
+      return `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="6" fill="${COLS[i%10]}" style="cursor:pointer" onclick="document.getElementById('tip').textContent='${s.name}: ฿${fmt(s.total)} (${s.items.length} บริษัท)'"/>` +
+             `<text x="${x+bw/2}" y="190" text-anchor="middle" fill="#64748b" font-size="11">${s.name}</text>`;
+    }).join('');
+    document.getElementById('chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:500px;height:200px">${bars}</svg>`;
+    document.getElementById('list').innerHTML = sArr.map((s,i) => `
+      <div class="row ${i===0?'open':''}">
+        <div class="rmain" onclick="this.parentElement.classList.toggle('open')">
+          <b>${s.name} ▼</b>
+          <span class="pill">${s.items.length} บริษัทในเครือ</span>
+          <span class="amt">฿${fmt(s.total)}</span>
+        </div>
+        <div class="sub">${s.items.sort((a,b)=>b.total-a.total).map(c=>`<div class="sitem"><span>${c.comp} <small style="color:#64748b">(${c.prov})</small></span><b>฿${fmt(c.total)}</b></div>`).join('')}</div>
+      </div>`).join('');
+  } else {
+    document.getElementById('ctitle').textContent = 'แนวโน้มยอดขายรายเดือน (ม.ค. - ธ.ค.)';
+    const mTot = MTH.map((_,i) => DATA.reduce((s,d) => s + d.m[i], 0));
+    const max = Math.max(...mTot, 1);
+    const pts = mTot.map((v,i) => ({x: 50 + (i/11)*640, y: 170 - (v/max)*150, v, l: MTH[i]}));
+    const dLine = pts.map((p,i) => `${i===0?'M':'L'}${p.x},${p.y}`).join(' ');
+    const dots = pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="5" fill="#7c6fe0" stroke="#fff" stroke-width="2" style="cursor:pointer" onclick="document.getElementById('tip').textContent='เดือน ${p.l}: ฿${fmt(p.v)}'"/><text x="${p.x}" y="190" text-anchor="middle" fill="#64748b" font-size="11">${p.l}</text>`).join('');
+    document.getElementById('chart').innerHTML = `<svg viewBox="0 0 720 200" style="width:100%;min-width:500px;height:200px"><path d="${dLine}" fill="none" stroke="#a78bfa" stroke-width="3"/>${dots}</svg>`;
+    document.getElementById('list').innerHTML = MTH.map((m,i) => `
+      <div class="row"><div class="rmain" style="cursor:default">
+        <b>${m}</b>
+        <span class="pill ${mTot[i]>0?'':'off'}">${mTot[i]>0?'เสร็จสิ้นตามเกณฑ์':'รอสรุปยอด'}</span>
+        <span class="amt">฿${fmt(mTot[i])}</span>
+      </div></div>`).join('');
+  }
+}
+
+async function load() {
+  document.getElementById('st').textContent = '● กำลังซิงก์...';
+  try {
+    const res = await fetch(API);
+    const json = await res.json();
+    DATA = (json.sales || []).map(r => {
+      const m = MEN.map(k => num(r[k]));
+      const total = num(r['ยอดขาย']) || m.reduce((a,b)=>a+b,0);
+      return {
+        comp: String(r[''] || r['บริษัท'] || '').trim(),
+        shop: String(r['ร้านค้า'] || '').trim(),
+        prov: String(r['จังหวัด'] || '').replace(/^จ\./,'').trim(),
+        m, total, avg: num(r['เฉลี่ยต่อเดือน']) || total/11
+      };
+    });
+    draw();
+    document.getElementById('st').textContent = '● อัปเดตแล้ว ' + new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+  } catch(e) {
+    document.getElementById('st').textContent = '● โหลดไม่สำเร็จ';
+  }
+}
+load();
+</script>
+</body>
+</html>
