@@ -4,150 +4,138 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sales Dashboard</title>
-<link href="https://googleapis.com" rel="stylesheet">
 <style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{background:#f8f9fc;color:#1e293b;font-family:'Noto Sans Thai',sans-serif;padding:16px}
-  .wrap{max-width:960px;margin:0 auto}
-  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:13px}
-  .btn{border:1px solid #e2e8f0;background:#fff;padding:5px 12px;border-radius:99px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
-  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
-  @media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}}
-  .kpi{padding:16px;border-radius:16px}
-  .kpi small{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
-  .kpi b{font-size:20px}
-  .c1{background:#e8f4fd}.c1 small{color:#3b82f6}
-  .c2{background:#f3e8ff}.c2 small{color:#9333ea}
-  .c3{background:#dcfce7}.c3 small{color:#16a34a}
-  .c4{background:#ffedd5}.c4 small{color:#ea580c}
-  .card{background:#fff;border-radius:20px;padding:18px;box-shadow:0 2px 12px rgba(0,0,0,.03);margin-bottom:16px}
-  .chead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
-  .tabs{display:inline-flex;background:#f1f5f9;padding:3px;border-radius:99px}
-  .tab{border:none;background:transparent;padding:5px 14px;border-radius:99px;font:inherit;font-size:13px;font-weight:600;color:#64748b;cursor:pointer}
-  .tab.on{background:#fff;color:#1e293b;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-  .tip{text-align:center;font-size:12px;font-weight:600;color:#5e4db2;background:#f5f3ff;padding:6px;border-radius:8px;margin-top:8px}
-  .row{border-bottom:1px solid #f1f5f9}.row:last-child{border:0}
-  .rmain{display:grid;grid-template-columns:1.2fr auto 1fr;align-items:center;padding:14px 4px;gap:8px;cursor:pointer}
-  .pill{background:#10b981;color:#fff;font-size:11px;font-weight:600;padding:3px 12px;border-radius:99px}
-  .pill.off{background:#e2e8f0;color:#64748b}
-  .amt{text-align:right;font-weight:700}
-  .sub{display:none;background:#f8fafc;border-radius:12px;padding:8px 14px;margin-bottom:12px}
-  .row.open .sub{display:block}
-  .sitem{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #e2e8f0;font-size:13px}
-  .sitem:last-child{border:0}
+body{font-family:sans-serif;background:#f8f9fc;color:#1e293b;margin:0;padding:16px}
+.wrap{max-width:900px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+@media(max-width:650px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{padding:16px;border-radius:16px}
+.kpi small{display:block;font-size:12px;font-weight:bold;margin-bottom:4px}
+.kpi b{font-size:20px}
+.b1{background:#e8f4fd;color:#1d4ed8}.b2{background:#f3e8ff;color:#7e22ce}
+.b3{background:#dcfce7;color:#15803d}.b4{background:#ffedd5;color:#c2410c}
+.card{background:#fff;border-radius:18px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,0.04)}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{border:none;background:#f1f5f9;padding:8px 16px;border-radius:20px;font-weight:bold;cursor:pointer}
+.tab.on{background:#7c6fe0;color:#fff}
+.row{border-bottom:1px solid #f1f5f9;padding:12px 4px}
+.row-top{display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:bold}
+.pill{background:#10b981;color:#fff;font-size:11px;padding:3px 10px;border-radius:12px}
+.sub{display:none;background:#f8fafc;padding:8px 12px;border-radius:10px;margin-top:8px}
+.row.open .sub{display:block}
+.sitem{display:flex;justify-content:space-between;padding:4px 0;font-size:13px;border-bottom:1px dashed #e2e8f0}
+.bar-wrap{display:flex;align-items:flex-end;gap:8px;height:160px;padding-top:20px;border-bottom:1px solid #e2e8f0}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end}
+.bar{width:100%;max-width:36px;border-radius:6px 6px 0 0;transition:0.3s}
+.bar-lbl{font-size:11px;margin-top:6px;color:#64748b;white-space:nowrap}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
     <b>Sales Performance Dashboard</b>
-    <div><span id="st" style="color:#16a34a;font-weight:600;margin-right:6px">● กำลังโหลด...</span><button class="btn" onclick="load()">🔄 อัปเดต</button></div>
+    <span id="msg" style="font-size:12px;color:#16a34a;font-weight:bold">กำลังโหลดข้อมูล...</span>
   </div>
   <div class="kpis" id="kpis"></div>
   <div class="card">
-    <div class="chead">
-      <b id="ctitle" style="font-size:14px">ยอดขายรวมรายร้านค้า</b>
-      <div class="tabs">
-        <button class="tab on" id="tShop" onclick="setTab('shop')">รายร้านค้า</button>
-        <button class="tab" id="tMonth" onclick="setTab('month')">รายเดือน</button>
-      </div>
+    <div class="tabs">
+      <button class="tab on" id="t1" onclick="showTab(1)">รายร้านค้า</button>
+      <button class="tab" id="t2" onclick="showTab(2)">รายเดือน</button>
     </div>
-    <div id="chart" style="overflow-x:auto"></div>
-    <div class="tip" id="tip">แตะที่แท่งสีหรือจุดกราฟเพื่อดูยอดเงิน</div>
+    <div id="chart" class="bar-wrap"></div>
   </div>
-  <div class="card" style="padding:4px 18px" id="list"></div>
+  <div class="card" id="list"></div>
 </div>
 <script>
-const API = 'https://google.com';
-const MEN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const MTH = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-const COLS = ['#93c5fd','#c4b5fd','#6ee7b7','#fdba74','#f9a8d4','#7dd3fc','#a78bfa','#5eead4','#fcd34d','#fda4af'];
-let DATA = [], VIEW = 'shop';
-const fmt = n => Math.round(Number(n)||0).toLocaleString('th-TH');
-const num = v => Number(String(v||'').replace(/,/g,''))||0;
+var URL = "https://google.com";
+var COLS = ["#93c5fd","#c4b5fd","#6ee7b7","#fdba74","#f9a8d4","#7dd3fc","#a78bfa","#5eead4","#fcd34d","#fda4af"];
+var MEN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var MTH = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+var DATA = [];
+var TAB = 1;
 
-function setTab(v) {
-  VIEW = v;
-  document.getElementById('tShop').className = 'tab' + (v==='shop'?' on':'');
-  document.getElementById('tMonth').className = 'tab' + (v==='month'?' on':'');
-  draw();
+function num(v){ return Number(String(v||"").replace(/,/g,"")) || 0; }
+function fmt(n){ return Math.round(n||0).toLocaleString("th-TH"); }
+
+function showTab(t){
+  TAB = t;
+  document.getElementById("t1").className = t===1 ? "tab on" : "tab";
+  document.getElementById("t2").className = t===2 ? "tab on" : "tab";
+  render();
 }
 
-function draw() {
-  const shops = {};
-  DATA.forEach(d => {
-    if(!shops[d.shop]) shops[d.shop] = {name:d.shop, total:0, items:[]};
-    shops[d.shop].total += d.total;
-    shops[d.shop].items.push(d);
-  });
-  const sArr = Object.values(shops).sort((a,b) => b.total - a.total);
-  const tot = DATA.reduce((s,d) => s + d.total, 0);
-  const avg = DATA.reduce((s,d) => s + d.avg, 0);
+function render(){
+  var tot = 0, avg = 0, sMap = {};
+  for(var i=0; i<DATA.length; i++){
+    var d = DATA[i];
+    tot += d.total;
+    avg += d.avg;
+    if(!sMap[d.shop]) sMap[d.shop] = {name:d.shop, total:0, items:[]};
+    sMap[d.shop].total += d.total;
+    sMap[d.shop].items.push(d);
+  }
+  var shops = Object.keys(sMap).map(function(k){ return sMap[k]; }).sort(function(a,b){ return b.total - a.total; });
 
-  document.getElementById('kpis').innerHTML =
-    `<div class="kpi c1"><small>ยอดขายรวมสุทธิ</small><b>฿${fmt(tot)}</b></div>` +
-    `<div class="kpi c2"><small>ร้านค้าคู่ค้า</small><b>${sArr.length} ร้านค้า</b></div>` +
-    `<div class="kpi c3"><small>บริษัทในเครือ</small><b>${DATA.length} บริษัท</b></div>` +
-    `<div class="kpi c4"><small>เฉลี่ยต่อเดือน</small><b>฿${fmt(avg)}</b></div>`;
+  document.getElementById("kpis").innerHTML =
+    "<div class='kpi b1'><small>ยอดขายรวมสุทธิ</small><b>฿" + fmt(tot) + "</b></div>" +
+    "<div class='kpi b2'><small>ร้านค้าคู่ค้า</small><b>" + shops.length + " ร้านค้า</b></div>" +
+    "<div class='kpi b3'><small>บริษัทในเครือ</small><b>" + DATA.length + " บริษัท</b></div>" +
+    "<div class='kpi b4'><small>เฉลี่ยต่อเดือน</small><b>฿" + fmt(avg) + "</b></div>";
 
-  if (VIEW === 'shop') {
-    document.getElementById('ctitle').textContent = 'ยอดขายรวมรายร้านค้า (คลิกที่ร้านเพื่อดูบริษัทลูก)';
-    const max = Math.max(...sArr.map(s=>s.total), 1);
-    const W = 720, H = 200, sw = 650 / Math.max(sArr.length, 1), bw = Math.min(36, sw*0.6);
-    const bars = sArr.map((s,i) => {
-      const h = (s.total/max)*150, x = 50 + i*sw + (sw-bw)/2, y = 170 - h;
-      return `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="6" fill="${COLS[i%10]}" style="cursor:pointer" onclick="document.getElementById('tip').textContent='${s.name}: ฿${fmt(s.total)} (${s.items.length} บริษัท)'"/>` +
-             `<text x="${x+bw/2}" y="190" text-anchor="middle" fill="#64748b" font-size="11">${s.name}</text>`;
-    }).join('');
-    document.getElementById('chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:500px;height:200px">${bars}</svg>`;
-    document.getElementById('list').innerHTML = sArr.map((s,i) => `
-      <div class="row ${i===0?'open':''}">
-        <div class="rmain" onclick="this.parentElement.classList.toggle('open')">
-          <b>${s.name} ▼</b>
-          <span class="pill">${s.items.length} บริษัทในเครือ</span>
-          <span class="amt">฿${fmt(s.total)}</span>
-        </div>
-        <div class="sub">${s.items.sort((a,b)=>b.total-a.total).map(c=>`<div class="sitem"><span>${c.comp} <small style="color:#64748b">(${c.prov})</small></span><b>฿${fmt(c.total)}</b></div>`).join('')}</div>
-      </div>`).join('');
+  if(TAB === 1){
+    var maxS = shops.length ? shops[0].total : 1;
+    var cHtml = "", lHtml = "";
+    for(var j=0; j<shops.length; j++){
+      var s = shops[j];
+      var pct = Math.max(5, Math.round((s.total / maxS) * 100));
+      cHtml += "<div class='bar-col'><div class='bar' style='height:" + pct + "%;background:" + COLS[j%10] + "'></div><div class='bar-lbl'>" + s.name + "</div></div>";
+      var subHtml = "";
+      s.items.sort(function(a,b){ return b.total - a.total; });
+      for(var k=0; k<s.items.length; k++){
+        subHtml += "<div class='sitem'><span>" + s.items[k].comp + " (" + s.items[k].prov + ")</span><b>฿" + fmt(s.items[k].total) + "</b></div>";
+      }
+      lHtml += "<div class='row " + (j===0?"open":"") + "'><div class='row-top' onclick='this.parentElement.classList.toggle(\"open\")'><span>" + s.name + " ▼</span><span class='pill'>" + s.items.length + " บริษัท</span><span>฿" + fmt(s.total) + "</span></div><div class='sub'>" + subHtml + "</div></div>";
+    }
+    document.getElementById("chart").innerHTML = cHtml;
+    document.getElementById("list").innerHTML = lHtml;
   } else {
-    document.getElementById('ctitle').textContent = 'แนวโน้มยอดขายรายเดือน (ม.ค. - ธ.ค.)';
-    const mTot = MTH.map((_,i) => DATA.reduce((s,d) => s + d.m[i], 0));
-    const max = Math.max(...mTot, 1);
-    const pts = mTot.map((v,i) => ({x: 50 + (i/11)*640, y: 170 - (v/max)*150, v, l: MTH[i]}));
-    const dLine = pts.map((p,i) => `${i===0?'M':'L'}${p.x},${p.y}`).join(' ');
-    const dots = pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="5" fill="#7c6fe0" stroke="#fff" stroke-width="2" style="cursor:pointer" onclick="document.getElementById('tip').textContent='เดือน ${p.l}: ฿${fmt(p.v)}'"/><text x="${p.x}" y="190" text-anchor="middle" fill="#64748b" font-size="11">${p.l}</text>`).join('');
-    document.getElementById('chart').innerHTML = `<svg viewBox="0 0 720 200" style="width:100%;min-width:500px;height:200px"><path d="${dLine}" fill="none" stroke="#a78bfa" stroke-width="3"/>${dots}</svg>`;
-    document.getElementById('list').innerHTML = MTH.map((m,i) => `
-      <div class="row"><div class="rmain" style="cursor:default">
-        <b>${m}</b>
-        <span class="pill ${mTot[i]>0?'':'off'}">${mTot[i]>0?'เสร็จสิ้นตามเกณฑ์':'รอสรุปยอด'}</span>
-        <span class="amt">฿${fmt(mTot[i])}</span>
-      </div></div>`).join('');
+    var mTot = [], maxM = 1;
+    for(var m=0; m<12; m++){
+      var sumM = 0;
+      for(var x=0; x<DATA.length; x++) sumM += DATA[x].m[m];
+      mTot.push(sumM);
+      if(sumM > maxM) maxM = sumM;
+    }
+    var cmHtml = "", lmHtml = "";
+    for(var n=0; n<12; n++){
+      var mpct = mTot[n] > 0 ? Math.max(5, Math.round((mTot[n] / maxM) * 100)) : 2;
+      cmHtml += "<div class='bar-col'><div class='bar' style='height:" + mpct + "%;background:#a78bfa'></div><div class='bar-lbl'>" + MTH[n] + "</div></div>";
+      lmHtml += "<div class='row'><div class='row-top' style='cursor:default'><span>" + MTH[n] + "</span><span class='pill' style='background:" + (mTot[n]>0?"#10b981":"#cbd5e1") + "'>" + (mTot[n]>0?"เสร็จสิ้นตามเกณฑ์":"รอสรุปยอด") + "</span><span>฿" + fmt(mTot[n]) + "</span></div></div>";
+    }
+    document.getElementById("chart").innerHTML = cmHtml;
+    document.getElementById("list").innerHTML = lmHtml;
   }
 }
 
-async function load() {
-  document.getElementById('st').textContent = '● กำลังซิงก์...';
-  try {
-    const res = await fetch(API);
-    const json = await res.json();
-    DATA = (json.sales || []).map(r => {
-      const m = MEN.map(k => num(r[k]));
-      const total = num(r['ยอดขาย']) || m.reduce((a,b)=>a+b,0);
-      return {
-        comp: String(r[''] || r['บริษัท'] || '').trim(),
-        shop: String(r['ร้านค้า'] || '').trim(),
-        prov: String(r['จังหวัด'] || '').replace(/^จ\./,'').trim(),
-        m, total, avg: num(r['เฉลี่ยต่อเดือน']) || total/11
-      };
-    });
-    draw();
-    document.getElementById('st').textContent = '● อัปเดตแล้ว ' + new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
-  } catch(e) {
-    document.getElementById('st').textContent = '● โหลดไม่สำเร็จ';
-  }
-}
-load();
+fetch(URL).then(function(r){ return r.json(); }).then(function(res){
+  var rows = res.sales || [];
+  DATA = rows.map(function(r){
+    var mArr = MEN.map(function(k){ return num(r[k]); });
+    var t = num(r["ยอดขาย"]);
+    return {
+      comp: r[""] || r["บริษัท"] || "",
+      shop: r["ร้านค้า"] || "",
+      prov: String(r["จังหวัด"] || "").replace("จ.",""),
+      m: mArr,
+      total: t,
+      avg: num(r["เฉลี่ยต่อเดือน"])
+    };
+  });
+  document.getElementById("msg").textContent = "● เชื่อมต่อ Google Sheet สำเร็จ";
+  render();
+}).catch(function(e){
+  document.getElementById("msg").textContent = "● Error: " + e.message;
+});
 </script>
 </body>
 </html>
