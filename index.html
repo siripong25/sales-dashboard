@@ -3,62 +3,90 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sales Dashboard - สรุปยอดขายรายร้านค้า</title>
+<title>Sales Dashboard</title>
 <link rel="preconnect" href="https://googleapis.com">
 <link href="https://googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://jsdelivr.net"></script>
 <style>
   :root {
-    --bg: #f8f6fc;
+    --bg: #f8f9fc;
     --card: #ffffff;
-    --ink: #2b2a3a;
-    --sub: #6f6d86;
-    --line: #ebe6f6;
-    --lilac-bg: #efeaff;
-    --lilac-ink: #5e4db2;
-    --mint-bg: #e2f7ee;
-    --mint-ink: #257a56;
-    --sky-bg: #e3f3fe;
-    --sky-ink: #1d6fa5;
-    --peach-bg: #ffece3;
-    --peach-ink: #b54d2b;
-    --butter-bg: #fff5d6;
-    --butter-ink: #8a610c;
+    --ink: #1e293b;
+    --sub: #64748b;
+    --line: #f1f5f9;
+    
+    /* 4 Pastel KPI Colors matching the reference */
+    --sky-bg: #e8f4fd;
+    --sky-label: #3b82f6;
+    --lilac-bg: #f3e8ff;
+    --lilac-label: #9333ea;
+    --mint-bg: #dcfce7;
+    --mint-label: #16a34a;
+    --peach-bg: #ffedd5;
+    --peach-label: #ea580c;
+
+    /* Badge */
+    --badge-mint: #10b981;
   }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     background: var(--bg);
     color: var(--ink);
     font-family: 'Noto Sans Thai', system-ui, sans-serif;
-    line-height: 1.55;
-    padding: 16px;
+    line-height: 1.5;
+    padding: 20px 16px 40px;
   }
-  .container { max-width: 1140px; margin: 0 auto; }
+  .container { max-width: 960px; margin: 0 auto; }
 
-  header {
-    background: linear-gradient(135deg, #e9e2fc 0%, #dcf5ec 50%, #e1f2fe 100%);
-    padding: 20px 24px;
-    border-radius: 22px;
-    margin-bottom: 18px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    border: 1px solid #e2daf8;
+  /* 1. Top 4 Pastel KPI Cards */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
   }
-  header h1 { font-size: 22px; font-weight: 700; color: #362f66; }
-  header p { font-size: 13px; color: #5b577a; }
-  .badge-period {
-    background: rgba(255, 255, 255, 0.85);
-    color: var(--lilac-ink);
-    padding: 6px 15px;
-    border-radius: 999px;
+  @media (max-width: 768px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+  }
+  .kpi {
+    border-radius: 18px;
+    padding: 18px 20px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+    transition: transform 0.15s;
+  }
+  .kpi:hover { transform: translateY(-2px); }
+  .kpi.sky { background: var(--sky-bg); }
+  .kpi.lilac { background: var(--lilac-bg); }
+  .kpi.mint { background: var(--mint-bg); }
+  .kpi.peach { background: var(--peach-bg); }
+
+  .kpi-title {
     font-size: 13px;
     font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .kpi.sky .kpi-title { color: var(--sky-label); }
+  .kpi.lilac .kpi-title { color: var(--lilac-label); }
+  .kpi.mint .kpi-title { color: var(--mint-label); }
+  .kpi.peach .kpi-title { color: var(--peach-label); }
+
+  .kpi-val {
+    font-size: 23px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.3px;
   }
 
-  .toolbar {
+  /* 2. Chart Card with Pill Toggle */
+  .chart-card {
+    background: var(--card);
+    border-radius: 22px;
+    padding: 22px 24px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03);
+    margin-bottom: 20px;
+  }
+  .chart-header {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
@@ -66,138 +94,203 @@
     gap: 12px;
     margin-bottom: 18px;
   }
-  .filters { display: flex; flex-wrap: wrap; gap: 10px; flex: 1; }
-  input, select, button {
-    font: inherit; font-size: 14px; border: 1px solid var(--line);
-    background: var(--card); color: var(--ink); border-radius: 14px;
-    padding: 8px 14px; min-height: 42px;
+  .chart-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #334155;
   }
-  input { min-width: 220px; flex: 1; }
-  .view-switch { display: inline-flex; background: #ebe6f7; padding: 4px; border-radius: 15px; gap: 4px; }
-  .view-btn {
-    border: none; background: transparent; color: var(--sub); font-weight: 600;
-    padding: 6px 15px; min-height: 36px; border-radius: 11px; cursor: pointer;
+  .chart-hint {
+    font-size: 12px;
+    color: var(--sub);
+    margin-top: 2px;
   }
-  .view-btn.active { background: var(--card); color: var(--lilac-ink); box-shadow: 0 2px 8px rgba(94, 77, 178, 0.14); }
 
-  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
-  @media (max-width: 820px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
-  .kpi { border-radius: 20px; padding: 18px; border: 1px solid rgba(255,255,255,0.6); }
-  .kpi.c-lilac { background: var(--lilac-bg); }
-  .kpi.c-mint { background: var(--mint-bg); }
-  .kpi.c-butter { background: var(--butter-bg); }
-  .kpi.c-sky { background: var(--sky-bg); }
-  .kpi-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-  .kpi-label { font-size: 13px; font-weight: 600; opacity: 0.85; }
-  .kpi.c-lilac .kpi-label, .kpi.c-lilac .kpi-val { color: var(--lilac-ink); }
-  .kpi.c-mint .kpi-label, .kpi.c-mint .kpi-val { color: var(--mint-ink); }
-  .kpi.c-butter .kpi-label, .kpi.c-butter .kpi-val { color: var(--butter-ink); }
-  .kpi.c-sky .kpi-label, .kpi.c-sky .kpi-val { color: var(--sky-ink); }
-  .kpi-icon { width: 34px; height: 34px; border-radius: 11px; background: rgba(255, 255, 255, 0.7); display: flex; align-items: center; justify-content: center; font-size: 16px; }
-  .kpi-val { font-size: 22px; font-weight: 700; }
-  .kpi-sub { font-size: 12px; color: var(--sub); margin-top: 3px; }
+  .toggle-pill {
+    display: inline-flex;
+    background: #f1f5f9;
+    padding: 4px;
+    border-radius: 999px;
+  }
+  .toggle-btn {
+    border: none;
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sub);
+    padding: 6px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .toggle-btn.active {
+    background: #ffffff;
+    color: var(--ink);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  }
 
-  .charts-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-bottom: 16px; }
-  @media (max-width: 860px) { .charts-grid { grid-template-columns: 1fr; } }
-  .card { background: var(--card); border-radius: 20px; padding: 20px; border: 1px solid var(--line); margin-bottom: 16px; }
-  .card-header { margin-bottom: 14px; }
-  .card-title { font-size: 16px; font-weight: 700; color: #362f66; }
-  .chart-guide { font-size: 12.5px; color: #5b577a; background: #f7f4fe; border-left: 4px solid #a899f0; padding: 7px 12px; border-radius: 0 10px 10px 0; margin-top: 8px; }
-  .chart-box { position: relative; height: 260px; width: 100%; }
-  .chart-box-rank { position: relative; height: 310px; width: 100%; }
+  .chart-wrap {
+    position: relative;
+    height: 250px;
+    width: 100%;
+  }
 
-  .shop-list { display: flex; flex-direction: column; gap: 10px; }
-  .shop-item { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: #fff; }
-  .shop-summary { padding: 14px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
-  .shop-summary:hover { background: #fbf9ff; }
-  .shop-left { display: flex; align-items: center; gap: 12px; min-width: 200px; }
-  .rank-badge { width: 32px; height: 32px; border-radius: 11px; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
-  .rank-1 { background: var(--butter-bg); color: var(--butter-ink); }
-  .rank-2 { background: var(--sky-bg); color: var(--sky-ink); }
-  .rank-3 { background: var(--peach-bg); color: var(--peach-ink); }
-  .rank-other { background: var(--lilac-bg); color: var(--lilac-ink); }
-  .shop-name { font-weight: 700; font-size: 15px; color: var(--ink); }
-  .shop-meta { font-size: 12px; color: var(--sub); }
-  .shop-right { display: flex; align-items: center; gap: 18px; text-align: right; }
-  .shop-total { font-weight: 700; font-size: 16px; color: var(--lilac-ink); }
-  .shop-avg { font-size: 12px; color: var(--mint-ink); font-weight: 500; }
-  .chevron { font-size: 12px; color: var(--sub); transition: transform 0.2s; }
-  .shop-item.open .chevron { transform: rotate(180deg); }
+  /* 3. Bottom List Card with Mint Status Pills */
+  .list-card {
+    background: var(--card);
+    border-radius: 22px;
+    padding: 8px 24px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03);
+  }
+  .list-row {
+    border-bottom: 1px solid var(--line);
+  }
+  .list-row:last-child { border-bottom: none; }
 
-  .sub-companies { display: none; background: #faf8fe; border-top: 1px dashed #dfd8f7; padding: 12px 18px; }
-  .shop-item.open .sub-companies { display: block; }
-  .sub-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .sub-table th { text-align: left; color: var(--sub); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); }
-  .sub-table td { padding: 9px 8px; border-bottom: 1px solid #f2effa; }
-  .num { text-align: right !important; }
-  .prov-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 500; }
-  .p-bkk { background: var(--lilac-bg); color: var(--lilac-ink); }
-  .p-nbr { background: var(--mint-bg); color: var(--mint-ink); }
-  .p-ptn { background: var(--peach-bg); color: var(--peach-ink); }
+  .row-main {
+    display: grid;
+    grid-template-columns: 1.2fr auto 1fr;
+    align-items: center;
+    padding: 16px 4px;
+    gap: 12px;
+    cursor: pointer;
+  }
+  .row-main:hover { background: #fafbfe; }
 
-  .matrix-wrap { overflow-x: auto; }
-  .matrix-table { width: 100%; border-collapse: collapse; font-size: 12.5px; white-space: nowrap; }
-  .matrix-table th { background: var(--lilac-bg); color: var(--lilac-ink); padding: 11px 10px; text-align: right; border-bottom: 1px solid var(--line); }
-  .matrix-table th:first-child, .matrix-table td:first-child { text-align: left; position: sticky; left: 0; background: #fff; z-index: 1; border-right: 1px solid var(--line); }
-  .matrix-table th:first-child { background: var(--lilac-bg); }
-  .matrix-table td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: right; }
-  .zero-val { color: #cbd5e1; }
-  .hidden { display: none !important; }
-  .status-bar { font-size: 12px; color: var(--sub); text-align: center; padding: 10px; }
+  .row-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .row-sub {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sub);
+  }
+
+  .status-pill {
+    background: var(--badge-mint);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 14px;
+    border-radius: 999px;
+    white-space: nowrap;
+    text-align: center;
+  }
+  .status-pill.pending {
+    background: #e2e8f0;
+    color: #64748b;
+  }
+
+  .row-amount {
+    text-align: right;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* Expandable Sub-companies (when in Shop View) */
+  .sub-list {
+    display: none;
+    background: #f8fafc;
+    border-radius: 14px;
+    padding: 10px 16px;
+    margin-bottom: 14px;
+  }
+  .list-row.open .sub-list { display: block; }
+  .sub-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px dashed #e2e8f0;
+    font-size: 13.5px;
+  }
+  .sub-item:last-child { border-bottom: none; }
+  .sub-prov {
+    font-size: 11.5px;
+    color: var(--sub);
+    margin-left: 6px;
+  }
+  .sub-val { font-weight: 600; color: #334155; }
 </style>
 </head>
 <body>
 <div class="container">
-  <header>
-    <div>
-      <h1>Sales Performance Dashboard</h1>
-      <p>สรุปยอดขายแยกตามร้านค้า บริษัทในเครือ และแนวโน้มรายเดือน</p>
-    </div>
-    <div class="badge-period" id="updBadge">ข้อมูลเดือน Jan – Nov</div>
-  </header>
 
-  <div class="toolbar">
-    <div class="filters">
-      <input id="search" type="search" placeholder="ค้นหาชื่อร้านค้า หรือ ชื่อบริษัท...">
-      <select id="provFilter"><option value="all">ทุกจังหวัด</option></select>
-    </div>
-    <div class="view-switch">
-      <button class="view-btn active" id="btnShopView">🏪 มุมมองรายร้านค้า</button>
-      <button class="view-btn" id="btnMonthView">📅 รายเดือน (Jan–Dec)</button>
-    </div>
-  </div>
-
+  <!-- 1. KPI Cards -->
   <div class="kpis">
-    <div class="kpi c-lilac">
-      <div class="kpi-top"><span class="kpi-label">ยอดขายรวมทั้งหมด</span><div class="kpi-icon">💰</div></div>
-      <div class="kpi-val" id="kpiTotal">-</div>
-      <div class="kpi-sub">บาท (ยอดสะสม)</div>
+    <div class="kpi sky">
+      <div class="kpi-title">ยอดขายรวมสุทธิ</div>
+      <div class="kpi-val" id="kpiTotal">฿29,372,431</div>
     </div>
-    <div class="kpi c-mint">
-      <div class="kpi-top"><span class="kpi-label">เฉลี่ยต่อเดือนรวม</span><div class="kpi-icon">📈</div></div>
-      <div class="kpi-val" id="kpiAvg">-</div>
-      <div class="kpi-sub">บาท / เดือน</div>
+    <div class="kpi lilac">
+      <div class="kpi-title">ร้านค้าคู่ค้า</div>
+      <div class="kpi-val" id="kpiShops">10 ร้านค้า</div>
     </div>
-    <div class="kpi c-butter">
-      <div class="kpi-top"><span class="kpi-label">ร้านค้ายอดขายอันดับ 1</span><div class="kpi-icon">🏆</div></div>
-      <div class="kpi-val" id="kpiTopShop">-</div>
-      <div class="kpi-sub" id="kpiTopVal">-</div>
+    <div class="kpi mint">
+      <div class="kpi-title">บริษัทในเครือ</div>
+      <div class="kpi-val" id="kpiComps">14 บริษัท</div>
     </div>
-    <div class="kpi c-sky">
-      <div class="kpi-top"><span class="kpi-label">จำนวนร้านค้า / บริษัท</span><div class="kpi-icon">🏢</div></div>
-      <div class="kpi-val" id="kpiShopCount">-</div>
-      <div class="kpi-sub" id="kpiCompCount">-</div>
+    <div class="kpi peach">
+      <div class="kpi-title">เฉลี่ยต่อเดือน</div>
+      <div class="kpi-val" id="kpiAvg">฿2,670,221</div>
     </div>
   </div>
 
-  <div class="charts-grid">
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">1. กราฟเส้นแสดงแนวโน้มยอดขายรายเดือน (Jan – Dec)</div>
-        <div class="chart-guide"><strong>วิธีดู:</strong> ดูจุดสูงสุด-ต่ำสุดของเส้นกราฟเพื่อหาเดือนที่ขายดีที่สุด (Peak) และดูทิศทางว่ายอดขายกำลังเติบโตหรือชะลอตัว</div>
+  <!-- 2. Chart Card -->
+  <div class="chart-card">
+    <div class="chart-header">
+      <div>
+        <div class="chart-title" id="chartTitle">แนวโน้มยอดขายรายเดือนและป้ายกำกับสถานะ</div>
+        <div class="chart-hint" id="chartHint">วิธีดู: จุดที่สูงที่สุดคือเดือนที่ยอดขายสูงสุด (Peak) แตะที่จุดเพื่อดูยอดเงินของแต่ละเดือน</div>
       </div>
-      <div class="chart-box"><canvas id="trendChart"></canvas></div>
+      <div class="toggle-pill">
+        <button class="toggle-btn" id="btnShop">รายร้านค้า</button>
+        <button class="toggle-btn active" id="btnMonth">รายเดือน</button>
+      </div>
     </div>
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">2. กราฟโดนัทสัดส่วนยอดขายตามจังหวัด</div>
+    <div class="chart-wrap">
+      <canvas id="mainChart"></canvas>
+    </div>
+  </div>
+
+  <!-- 3. Bottom List Card -->
+  <div class="list-card" id="listContainer"></div>
+
+</div>
+
+<script>
+const SALES_DATA = [
+  { company: "บริษัท เอ จำกัด", shop: "ร้านเอ", prov: "กรุงเทพมหานคร", m: [161045.28, 432828, 644840, 556640, 468440, 788565.4, 668427, 931682.86, 900585.45, 705496.03, 372908.85, 0], total: 6631458.87, avg: 602859.90 },
+  { company: "บริษัท บีเอ จำกัด", shop: "ร้านบี", prov: "นนทบุรี", m: [0, 0, 115897.35, 288670.06, 174704.91, 154319.3, 111844.09, 240131.79, 185373.3, 332506.41, 116228.72, 0], total: 1719675.93, avg: 156334.18 },
+  { company: "บริษัท บีบี จำกัด", shop: "ร้านบี", prov: "กรุงเทพมหานคร", m: [0, 0, 104792.85, 67913.4, 0, 0, 52518.15, 83058.47, 36295.59, 191947.02, 41821.03, 0], total: 578346.51, avg: 52576.96 },
+  { company: "บริษัท บีซี จำกัด", shop: "ร้านบี", prov: "กรุงเทพมหานคร", m: [0, 0, 268811, 422451.9, 197763.71, 66646.55, 179394.08, 355723.66, 405088.72, 682594.09, 195129.51, 0], total: 2773603.22, avg: 252145.75 },
+  { company: "บริษัท ซี จำกัด", shop: "ร้านซี", prov: "กรุงเทพมหานคร", m: [0, 0, 316741.38, 595965.5, 600007.94, 485768.85, 477056.65, 354347.97, 505562.74, 630372.12, 719818.24, 0], total: 4685641.39, avg: 425967.40 },
+  { company: "บริษัท ดี จำกัด", shop: "ร้านดี", prov: "กรุงเทพมหานคร", m: [225273.6, 250571.52, 142544.64, 369941.76, 126600.96, 316875.36, 87110.4, 399567.36, 253361.28, 368792.32, 180768.3, 0], total: 2721407.50, avg: 247400.68 },
+  { company: "บริษัท อีเอ จำกัด", shop: "ร้านอี", prov: "กรุงเทพมหานคร", m: [0, 59906.88, 100163.83, 56642.5, 66408.26, 83204.07, 70185.09, 115862.81, 60727.23, 98981.82, 153001.84, 0], total: 865084.33, avg: 78644.03 },
+  { company: "บริษัท อีบี จำกัด", shop: "ร้านอี", prov: "กรุงเทพมหานคร", m: [0, 112165.44, 105677.76, 130155.36, 212218.56, 100132.94, 96511.68, 241837.92, 351912.96, 159811.93, 281088, 0], total: 1791512.55, avg: 162864.78 },
+  { company: "บริษัท เอฟเอ จำกัด", shop: "ร้านเอฟ", prov: "ปทุมธานี", m: [0, 0, 30630.44, 357360.38, 171528.68, 236003.74, 185294.28, 313891.12, 289272.04, 190712.74, 308320.3, 0], total: 2083013.72, avg: 189364.88 },
+  { company: "บริษัท เอฟบี จำกัด", shop: "ร้านเอฟ", prov: "ปทุมธานี", m: [0, 0, 0, 0, 0, 0, 0, 14663.62, 0, 0, 0, 0], total: 14663.62, avg: 1333.06 },
+  { company: "บริษัท จี จำกัด", shop: "ร้านจี", prov: "กรุงเทพมหานคร", m: [40550.9, 0, 335906.84, 249187.67, 329576.01, 343979.06, 157200.59, 366342.61, 62197.64, 118093.44, 0, 0], total: 2003034.76, avg: 182094.07 },
+  { company: "บริษัท เอช จำกัด", shop: "ร้านเอช", prov: "กรุงเทพมหานคร", m: [0, 0, 0, 404154, 39866, 85724, 0, 177456.5, 138000, 90000, 370995, 0], total: 1306195.50, avg: 118745.05 },
+  { company: "บริษัท ไอ จำกัด", shop: "ร้านไอ", prov: "กรุงเทพมหานคร", m: [0, 143712.1, 96877.9, 38514, 94472, 0, 202830.6, 144595, 0, 312375, 152439, 0], total: 1185815.60, avg: 107801.42 },
+  { company: "บริษัท เจ จำกัด", shop: "ร้านเจ", prov: "กรุงเทพมหานคร", m:, total: 1009939.00, avg: 91812.64 }
+];
+
+const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const PASTEL_BARS = ['#93c5fd', '#c4b5fd', '#6ee7b7', '#fdba74', '#f9a8d4', '#7dd3fc', '#a78bfa', '#5eead4', '#fcd34d', '#fda4af'];
+const fmt = n => Math.round(n || 0).toLocaleString('th-TH');
+const $ = id => document.getElementById(id);
+
+let currentView = 'month';
+let chartInstance = null;
+
+function getGroupedShops() {
+  const map = {};
+  SALES_DATA.forEach(item => {
+    if (!map[item.shop]) {
