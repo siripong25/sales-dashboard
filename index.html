@@ -1,132 +1,53 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sales Dashboard</title>
-<style>
-body{font-family:sans-serif;background:#f8f9fc;color:#1e293b;margin:0;padding:16px}
-.wrap{max-width:900px;margin:0 auto}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
-@media(max-width:650px){.kpis{grid-template-columns:repeat(2,1fr)}}
-.kpi{padding:16px;border-radius:16px}
-.kpi small{display:block;font-size:12px;font-weight:bold;margin-bottom:4px}
-.kpi b{font-size:20px}
-.b1{background:#e8f4fd;color:#1d4ed8}.b2{background:#f3e8ff;color:#7e22ce}
-.b3{background:#dcfce7;color:#15803d}.b4{background:#ffedd5;color:#c2410c}
-.card{background:#fff;border-radius:18px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,0.04)}
-.tabs{display:flex;gap:8px;margin-bottom:12px}
-.tab{border:none;background:#f1f5f9;padding:8px 16px;border-radius:20px;font-weight:bold;cursor:pointer}
-.tab.on{background:#7c6fe0;color:#fff}
-.row{border-bottom:1px solid #f1f5f9;padding:12px 4px}
-.row-top{display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:bold}
-.pill{background:#10b981;color:#fff;font-size:11px;padding:3px 10px;border-radius:12px}
-.sub{display:none;background:#f8fafc;padding:8px 12px;border-radius:10px;margin-top:8px}
-.row.open .sub{display:block}
-.sitem{display:flex;justify-content:space-between;padding:4px 0;font-size:13px;border-bottom:1px dashed #e2e8f0}
-.bar-wrap{display:flex;align-items:flex-end;gap:8px;height:160px;padding-top:20px;border-bottom:1px solid #e2e8f0}
-.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end}
-.bar{width:100%;max-width:36px;border-radius:6px 6px 0 0}
-.bar-lbl{font-size:11px;margin-top:6px;color:#64748b}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard ยอดขายปี 2569</title>
+    <script src="https://jsdelivr.net"></script>
+    <script src="https://cloudflare.com"></script>
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background: #f4f7f6; padding: 20px; }
+        .container { max-width: 1000px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #333; }
+    </style>
 </head>
 <body>
-<div class="wrap">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-    <b>Sales Performance Dashboard</b>
-    <span id="msg" style="font-size:12px;color:#16a34a;font-weight:bold">กำลังโหลดข้อมูล...</span>
-  </div>
-  <div class="kpis" id="kpis"></div>
-  <div class="card">
-    <div class="tabs">
-      <button class="tab on" id="t1" onclick="showTab(1)">รายร้านค้า</button>
-      <button class="tab" id="t2" onclick="showTab(2)">รายเดือน</button>
+    <div class="container">
+        <h1>📊 Dashboard สรุปยอดขายปี 2569</h1>
+        <canvas id="salesChart"></canvas>
     </div>
-    <div id="chart" class="bar-wrap"></div>
-  </div>
-  <div class="card" id="list"></div>
-</div>
-<script>
-var URL = "https://google.com";
-var COLS = ["#93c5fd","#c4b5fd","#6ee7b7","#fdba74","#f9a8d4","#7dd3fc","#a78bfa","#5eead4","#fcd34d","#fda4af"];
-var MEN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-var MTH = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
-var DATA = [], TAB = 1;
 
-function num(v){ return Number(String(v||"").replace(/,/g,"")) || 0; }
-function fmt(n){ return Math.round(n||0).toLocaleString("th-TH"); }
+    <script>
+        // นำลิงก์ CSV ที่ได้จาก Publish to web มาวางที่นี่
+        const CSV_URL = 'วางลิงก์_CSV_ของคุณที่นี่';
 
-function showTab(t){
-  TAB = t;
-  document.getElementById("t1").className = t===1 ? "tab on" : "tab";
-  document.getElementById("t2").className = t===2 ? "tab on" : "tab";
-  render();
-}
+        Papa.parse(CSV_URL, {
+            download: true,
+            header: true,
+            complete: function(results) {
+                const data = results.data.filter(row => row['ร้านค้า']); // กรองแถวว่าง
+                const labels = data.map(row => row['ร้านค้า']);
+                const totals = data.map(row => parseFloat(row['ยอดขาย']?.replace(/,/g, '')) || 0);
 
-function render(){
-  var tot = 0, avg = 0, sMap = {};
-  for(var i=0; i<DATA.length; i++){
-    var d = DATA[i];
-    tot += d.total; avg += d.avg;
-    if(!sMap[d.shop]) sMap[d.shop] = {name:d.shop, total:0, items:[]};
-    sMap[d.shop].total += d.total;
-    sMap[d.shop].items.push(d);
-  }
-  var shops = Object.keys(sMap).map(function(k){ return sMap[k]; }).sort(function(a,b){ return b.total - a.total; });
-
-  document.getElementById("kpis").innerHTML =
-    "<div class='kpi b1'><small>ยอดขายรวมสุทธิ</small><b>฿" + fmt(tot) + "</b></div>" +
-    "<div class='kpi b2'><small>ร้านค้าคู่ค้า</small><b>" + shops.length + " ร้านค้า</b></div>" +
-    "<div class='kpi b3'><small>บริษัทในเครือ</small><b>" + DATA.length + " บริษัท</b></div>" +
-    "<div class='kpi b4'><small>เฉลี่ยต่อเดือน</small><b>฿" + fmt(avg) + "</b></div>";
-
-  if(TAB === 1){
-    var maxS = shops.length ? shops[0].total : 1, cHtml = "", lHtml = "";
-    for(var j=0; j<shops.length; j++){
-      var s = shops[j], pct = Math.max(5, Math.round((s.total / maxS) * 100));
-      cHtml += "<div class='bar-col'><div class='bar' style='height:" + pct + "%;background:" + COLS[j%10] + "'></div><div class='bar-lbl'>" + s.name + "</div></div>";
-      var subHtml = "";
-      s.items.sort(function(a,b){ return b.total - a.total; });
-      for(var k=0; k<s.items.length; k++){
-        subHtml += "<div class='sitem'><span>" + s.items[k].comp + " (" + s.items[k].prov + ")</span><b>฿" + fmt(s.items[k].total) + "</b></div>";
-      }
-      lHtml += "<div class='row " + (j===0?"open":"") + "'><div class='row-top' onclick='this.parentElement.classList.toggle(\"open\")'><span>" + s.name + " ▼</span><span class='pill'>" + s.items.length + " บริษัท</span><span>฿" + fmt(s.total) + "</span></div><div class='sub'>" + subHtml + "</div></div>";
-    }
-    document.getElementById("chart").innerHTML = cHtml;
-    document.getElementById("list").innerHTML = lHtml;
-  } else {
-    var mTot = [], maxM = 1, cmHtml = "", lmHtml = "";
-    for(var m=0; m<12; m++){
-      var sumM = 0;
-      for(var x=0; x<DATA.length; x++) sumM += DATA[x].m[m];
-      mTot.push(sumM); if(sumM > maxM) maxM = sumM;
-    }
-    for(var n=0; n<12; n++){
-      var mpct = mTot[n] > 0 ? Math.max(5, Math.round((mTot[n] / maxM) * 100)) : 2;
-      cmHtml += "<div class='bar-col'><div class='bar' style='height:" + mpct + "%;background:#a78bfa'></div><div class='bar-lbl'>" + MTH[n] + "</div></div>";
-      lmHtml += "<div class='row'><div class='row-top' style='cursor:default'><span>" + MTH[n] + "</span><span class='pill' style='background:" + (mTot[n]>0?"#10b981":"#cbd5e1") + "'>" + (mTot[n]>0?"เสร็จสิ้นตามเกณฑ์":"รอสรุปยอด") + "</span><span>฿" + fmt(mTot[n]) + "</span></div></div>";
-    }
-    document.getElementById("chart").innerHTML = cmHtml;
-    document.getElementById("list").innerHTML = lmHtml;
-  }
-}
-
-fetch(URL).then(function(r){ return r.json(); }).then(function(res){
-  DATA = (res.sales || []).map(function(r){
-    return {
-      comp: r[""] || r["บริษัท"] || "",
-      shop: r["ร้านค้า"] || "",
-      prov: String(r["จังหวัด"] || "").replace("จ.",""),
-      m: MEN.map(function(k){ return num(r[k]); }),
-      total: num(r["ยอดขาย"]),
-      avg: num(r["เฉลี่ยต่อเดือน"])
-    };
-  });
-  document.getElementById("msg").textContent = "● เชื่อมต่อ Google Sheet สำเร็จ";
-  render();
-}).catch(function(e){
-  document.getElementById("msg").textContent = "● Error: " + e.message;
-});
-</script>
+                new Chart(document.getElementById('salesChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'ยอดขายรวม (บาท)',
+                            data: totals,
+                            backgroundColor: '#36A2EB',
+                            borderRadius: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: { y: { beginAtZero: true } }
+                    }
+                });
+            }
+        });
+    </script>
 </body>
 </html>
