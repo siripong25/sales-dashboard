@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Sales Dashboard 2569</title>
+  <title>Sales Performance Dashboard 2569</title>
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
     * { box-sizing: border-box; font-family: 'Prompt', sans-serif; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -11,9 +11,9 @@
     .container { max-width: 600px; margin: 0 auto; }
     
     /* Header */
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; }
     .header h1 { font-size: 1.15rem; font-weight: 700; color: #1e293b; }
-    .status { font-size: 0.78rem; font-weight: 500; display: flex; align-items: center; gap: 5px; }
+    .status { font-size: 0.78rem; font-weight: 500; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
     .status.loading { color: #f59e0b; }
     .status.success { color: #10b981; }
     .status.error { color: #ef4444; }
@@ -106,6 +106,7 @@
     const SHEET_ID = '1xyTW8268VL2Hn6CY161bN8rWagp-LMOUxDEpsPTER3s';
     const GID = '937032857';
     const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    
     let rawRows = [];
     let currentView = 'month';
 
@@ -124,22 +125,19 @@
       return Math.round(num).toString();
     };
 
-    function init() {
-      // ตรวจสอบว่ารันบน Google Apps Script หรือเว็บทั่วไป (เช่น GitHub Pages)
-      if (typeof google !== 'undefined' && google.script && google.script.run) {
-        google.script.run
-          .withSuccessHandler(rows => processData(rows, true))
-          .withFailureHandler(() => showError('โหลดข้อมูลจาก Apps Script ไม่สำเร็จ'))
-          .getSalesData();
-      } else {
-        loadViaJSONP();
-      }
+    function showError(msg) {
+      const statusEl = document.getElementById('statusText');
+      statusEl.className = 'status error';
+      statusEl.innerHTML = `<span class="dot"></span> ${msg}`;
     }
 
-    function loadViaJSONP() {
+    // ดึงข้อมูลจาก Google Sheets สำหรับ GitHub Pages
+    function loadSheetData() {
       const timeoutId = setTimeout(() => {
-        if (rawRows.length === 0) showError('หมดเวลาเชื่อมต่อ (เช็กสิทธิ์แชร์ Sheet)');
-      }, 8000);
+        if (rawRows.length === 0) {
+          showError('หมดเวลาเชื่อมต่อ (เช็กการเปิดแชร์ Sheet)');
+        }
+      }, 10000);
 
       window.google = window.google || {};
       window.google.visualization = window.google.visualization || {};
@@ -148,18 +146,20 @@
       window.google.visualization.Query.setResponse = function(response) {
         clearTimeout(timeoutId);
         if (!response || response.status === 'error') {
-          showError('กรุณาเปิดแชร์ Sheet เป็นทุกคนที่มีลิงก์');
+          showError('กรุณาเปิดแชร์ Sheet เป็น "ทุกคนที่มีลิงก์"');
           return;
         }
+
         const tableRows = response.table.rows || [];
         const formattedRows = tableRows.map(row => 
           (row.c || []).map(cell => (cell && cell.v !== null && cell.v !== undefined) ? cell.v : '')
         );
-        processData(formattedRows, false);
+
+        processData(formattedRows);
       };
 
       const script = document.createElement('script');
-      script.src = `https://google.com{SHEET_ID}/gviz/tq?gid=${GID}&tqx=out:json`;
+      script.src = `https://google.com{SHEET_ID}/gviz/tq?gid=${GID}&tqx=out:json&_=${Date.now()}`;
       script.onerror = () => {
         clearTimeout(timeoutId);
         showError('เชื่อมต่อ Google Sheets ไม่ได้');
@@ -167,23 +167,19 @@
       document.body.appendChild(script);
     }
 
-    function showError(msg) {
-      const statusEl = document.getElementById('statusText');
-      statusEl.className = 'status error';
-      statusEl.innerHTML = `<span class="dot"></span> ${msg}`;
-    }
-
-    function processData(rows, hasHeaderRow) {
+    function processData(rows) {
       const statusEl = document.getElementById('statusText');
       let lastCompany = '';
       rawRows = [];
 
-      rows.forEach((r, idx) => {
-        if (hasHeaderRow && idx === 0) return;
+      rows.forEach((r) => {
         const colA = (r[0] || '').toString().trim();
         const colB = (r[1] || '').toString().trim();
+        
+        // ข้ามแถวหัวตารางและแถวที่ไม่มีชื่อร้านค้า
         if (colB === 'ร้านค้า' || colB === '') return;
 
+        // จำชื่อบริษัทจากแถวบนลงมา (รองรับการ Merge Cells ในคอลัมน์ A)
         if (colA !== '') lastCompany = colA;
 
         if (lastCompany.includes('บริษัท')) {
@@ -201,3 +197,8 @@
       statusEl.className = 'status success';
       statusEl.innerHTML = '<span class="dot"></span> อัปเดตแล้ว';
       updateKPIs();
+      renderDashboard();
+    }
+
+    function updateKPIs() {
+      const companies = new Set(rawRows.map(r => r[0].trim()));
