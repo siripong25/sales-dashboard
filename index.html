@@ -2,57 +2,69 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sales Performance Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Sales Dashboard 2569</title>
   <link href="https://googleapis.com" rel="stylesheet">
-  <script src="https://jsdelivr.net"></script>
   <style>
-    * { box-sizing: border-box; font-family: 'Prompt', sans-serif; margin: 0; padding: 0; }
-    body { background-color: #f8f9fc; color: #1e293b; padding: 16px; }
-    .container { max-width: 900px; margin: 0 auto; }
+    * { box-sizing: border-box; font-family: 'Prompt', sans-serif; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { background-color: #f8f9fc; color: #1e293b; padding: 14px; }
+    .container { max-width: 600px; margin: 0 auto; }
     
     /* Header */
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
-    .header h1 { font-size: 1.25rem; font-weight: 700; color: #1e293b; }
-    .status { font-size: 0.85rem; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .header h1 { font-size: 1.15rem; font-weight: 700; color: #1e293b; }
+    .status { font-size: 0.78rem; font-weight: 500; display: flex; align-items: center; gap: 5px; }
     .status.loading { color: #f59e0b; }
     .status.success { color: #10b981; }
     .status.error { color: #ef4444; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
     
     /* KPI Grid */
-    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px; }
-    @media (min-width: 768px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
-    .kpi-card { padding: 18px; border-radius: 16px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+    .kpi-card { padding: 14px; border-radius: 16px; transition: transform 0.15s; }
+    .kpi-card.clickable { cursor: pointer; }
+    .kpi-card.clickable:active { transform: scale(0.97); }
     .kpi-card.blue { background: #e0f2fe; color: #0369a1; }
     .kpi-card.purple { background: #f3e8ff; color: #7e22ce; }
-    .kpi-card.green { background: #dcfce7; color: #15803d; }
+    .kpi-card.green { background: #dcfce7; color: #15803d; border: 1.5px solid #86efac; }
     .kpi-card.orange { background: #ffedd5; color: #c2410c; }
-    .kpi-title { font-size: 0.85rem; font-weight: 500; margin-bottom: 8px; color: #334155; }
-    .kpi-value { font-size: 1.5rem; font-weight: 700; }
+    .kpi-title { font-size: 0.8rem; font-weight: 500; margin-bottom: 4px; color: #334155; display: flex; justify-content: space-between; align-items: center; }
+    .kpi-badge { font-size: 0.65rem; background: rgba(255,255,255,0.85); color: #15803d; padding: 2px 6px; border-radius: 6px; font-weight: 600; }
+    .kpi-value { font-size: 1.25rem; font-weight: 700; word-break: break-word; }
     
-    /* Chart Section */
-    .card-box { background: #ffffff; border-radius: 20px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); margin-bottom: 16px; }
-    .toggle-group { display: flex; gap: 10px; margin-bottom: 20px; }
-    .toggle-btn { padding: 8px 20px; border-radius: 999px; border: none; font-size: 0.9rem; font-weight: 600; cursor: pointer; background: #f1f5f9; color: #475569; transition: 0.2s; }
-    .toggle-btn.active { background: #6366f1; color: #ffffff; box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3); }
-    .chart-wrapper { position: relative; height: 260px; width: 100%; }
+    /* Card & Toggle */
+    .card-box { background: #ffffff; border-radius: 18px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); margin-bottom: 14px; }
+    .toggle-group { display: flex; gap: 6px; margin-bottom: 16px; background: #f1f5f9; padding: 4px; border-radius: 999px; }
+    .toggle-btn { flex: 1; padding: 8px 6px; border-radius: 999px; border: none; font-size: 0.82rem; font-weight: 600; cursor: pointer; background: transparent; color: #475569; transition: 0.2s; }
+    .toggle-btn.active { background: #6366f1; color: #ffffff; box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25); }
     
+    /* Custom Bar Chart */
+    .chart-scroll { width: 100%; overflow-x: auto; padding-bottom: 4px; }
+    .custom-chart { display: flex; align-items: flex-end; justify-content: space-between; height: 190px; padding-top: 26px; gap: 6px; min-width: 100%; }
+    .bar-col { flex: 1; min-width: 24px; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; cursor: pointer; }
+    .bar-val { font-size: 0.62rem; font-weight: 600; color: #64748b; margin-bottom: 4px; white-space: nowrap; }
+    .bar-fill { width: 100%; max-width: 26px; background: linear-gradient(180deg, #6366f1 0%, #818cf8 100%); border-radius: 6px 6px 2px 2px; transition: height 0.4s ease, background 0.2s; min-height: 4px; }
+    .bar-col.selected .bar-fill { background: #4f46e5; box-shadow: 0 0 0 2px #c7d2fe; }
+    .bar-col.selected .bar-val { color: #4f46e5; font-weight: 700; }
+    .bar-label { font-size: 0.68rem; color: #475569; margin-top: 6px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 48px; }
+    .chart-tooltip { text-align: center; font-size: 0.8rem; font-weight: 600; color: #4f46e5; background: #eef2ff; padding: 6px 12px; border-radius: 10px; margin-top: 10px; }
+
     /* List Section */
-    .list-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid #f1f5f9; }
+    .list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #f1f5f9; gap: 8px; }
     .list-item:last-child { border-bottom: none; }
-    .list-label { font-weight: 600; font-size: 0.95rem; color: #1e293b; width: 35%; }
-    .badge { padding: 4px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 500; }
+    .list-label { font-weight: 600; font-size: 0.88rem; color: #1e293b; flex: 1; }
+    .list-sub { font-size: 0.72rem; color: #64748b; font-weight: 400; margin-top: 2px; line-height: 1.3; }
+    .badge { padding: 3px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 500; white-space: nowrap; }
     .badge.done { background: #dcfce7; color: #15803d; }
-    .badge.wait { background: #cbd5e1; color: #ffffff; }
-    .list-amount { font-weight: 700; font-size: 0.95rem; color: #1e293b; text-align: right; width: 35%; }
+    .badge.wait { background: #e2e8f0; color: #64748b; }
+    .list-amount { font-weight: 700; font-size: 0.88rem; color: #1e293b; text-align: right; white-space: nowrap; }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <h1>Sales Performance Dashboard</h1>
-      <div id="statusText" class="status loading"><span class="dot"></span> กำลังโหลดข้อมูล...</div>
+      <h1>Sales Dashboard 2569</h1>
+      <div id="statusText" class="status loading"><span class="dot"></span> กำลังโหลด...</div>
     </div>
     
     <div class="kpi-grid">
@@ -60,15 +72,15 @@
         <div class="kpi-title">ยอดขายรวมสุทธิ</div>
         <div class="kpi-value" id="kpiTotal">฿0</div>
       </div>
-      <div class="kpi-card purple">
+      <div class="kpi-card purple clickable" onclick="switchView('store')">
         <div class="kpi-title">ร้านค้าคู่ค้า</div>
         <div class="kpi-value" id="kpiStores">0 ร้านค้า</div>
       </div>
-      <div class="kpi-card green">
-        <div class="kpi-title">บริษัทในเครือ</div>
+      <div class="kpi-card green clickable" onclick="switchView('company')">
+        <div class="kpi-title">บริษัทในเครือ <span class="kpi-badge">กดดู</span></div>
         <div class="kpi-value" id="kpiCompanies">0 บริษัท</div>
       </div>
-      <div class="kpi-card orange">
+      <div class="kpi-card orange clickable" onclick="switchView('month')">
         <div class="kpi-title">เฉลี่ยต่อเดือน</div>
         <div class="kpi-value" id="kpiAvg">฿0</div>
       </div>
@@ -76,12 +88,15 @@
     
     <div class="card-box">
       <div class="toggle-group">
-        <button class="toggle-btn" id="btnStore" onclick="switchView('store')">รายร้านค้า</button>
         <button class="toggle-btn active" id="btnMonth" onclick="switchView('month')">รายเดือน</button>
+        <button class="toggle-btn" id="btnStore" onclick="switchView('store')">รายร้านค้า</button>
+        <button class="toggle-btn" id="btnCompany" onclick="switchView('company')">รายบริษัท</button>
       </div>
-      <div class="chart-wrapper">
-        <canvas id="mainChart"></canvas>
+      
+      <div class="chart-scroll">
+        <div class="custom-chart" id="customChart"></div>
       </div>
+      <div class="chart-tooltip" id="chartTooltip">แตะที่แท่งกราฟเพื่อดูยอดขาย</div>
     </div>
     
     <div class="card-box" id="listContainer"></div>
@@ -90,12 +105,9 @@
   <script>
     const SHEET_ID = '1xyTW8268VL2Hn6CY161bN8rWagp-LMOUxDEpsPTER3s';
     const GID = '937032857';
-    const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-    
     let rawRows = [];
     let currentView = 'month';
-    let chartInstance = null;
 
     const cleanNum = (val) => {
       if (val === null || val === undefined || val === '-' || val.toString().trim() === '') return 0;
@@ -104,15 +116,29 @@
     };
 
     const formatBaht = (num) => '฿' + Math.round(num).toLocaleString('th-TH');
+    
+    const formatShort = (num) => {
+      if (num === 0) return '0';
+      if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+      if (num >= 1000) return Math.round(num / 1000) + 'K';
+      return Math.round(num).toString();
+    };
 
-    function loadData() {
-      const statusEl = document.getElementById('statusText');
-      
+    function init() {
+      // ตรวจสอบว่ารันบน Google Apps Script หรือเว็บทั่วไป (เช่น GitHub Pages)
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(rows => processData(rows, true))
+          .withFailureHandler(() => showError('โหลดข้อมูลจาก Apps Script ไม่สำเร็จ'))
+          .getSalesData();
+      } else {
+        loadViaJSONP();
+      }
+    }
+
+    function loadViaJSONP() {
       const timeoutId = setTimeout(() => {
-        if (rawRows.length === 0) {
-          statusEl.className = 'status error';
-          statusEl.innerHTML = '<span class="dot"></span> Error: หมดเวลาเชื่อมต่อ (กรุณาเช็กการเปิดแชร์ไฟล์ Google Sheets)';
-        }
+        if (rawRows.length === 0) showError('หมดเวลาเชื่อมต่อ (เช็กสิทธิ์แชร์ Sheet)');
       }, 8000);
 
       window.google = window.google || {};
@@ -121,115 +147,57 @@
       
       window.google.visualization.Query.setResponse = function(response) {
         clearTimeout(timeoutId);
-        
         if (!response || response.status === 'error') {
-          statusEl.className = 'status error';
-          statusEl.innerHTML = '<span class="dot"></span> Error: กรุณาเปิดแชร์ไฟล์ Google Sheets เป็น "ทุกคนที่มีลิงก์"';
+          showError('กรุณาเปิดแชร์ Sheet เป็นทุกคนที่มีลิงก์');
           return;
         }
-
         const tableRows = response.table.rows || [];
         const formattedRows = tableRows.map(row => 
           (row.c || []).map(cell => (cell && cell.v !== null && cell.v !== undefined) ? cell.v : '')
         );
-
-        // จัดการการผสานเซลล์ (Merge Cells) ในคอลัมน์ A (ชื่อบริษัท)
-        let lastCompany = '';
-        rawRows = [];
-
-        formattedRows.forEach(r => {
-          const colA = (r[0] || '').toString().trim();
-          const colB = (r[1] || '').toString().trim();
-          
-          // ข้ามแถวหัวตาราง
-          if (colB === 'ร้านค้า') return;
-
-          if (colA !== '') {
-            lastCompany = colA;
-          }
-
-          // เก็บข้อมูลเฉพาะแถวที่มีชื่อบริษัทและชื่อร้านค้า
-          if (lastCompany.includes('บริษัท') && colB !== '') {
-            const rowCopy = [...r];
-            rowCopy[0] = lastCompany; // เติมชื่อบริษัทให้แถวที่ถูก Merge ไว้
-            rawRows.push(rowCopy);
-          }
-        });
-
-        if (rawRows.length === 0) {
-          statusEl.className = 'status error';
-          statusEl.innerHTML = '<span class="dot"></span> ไม่พบข้อมูลร้านค้าในตาราง';
-          return;
-        }
-
-        statusEl.className = 'status success';
-        statusEl.innerHTML = '<span class="dot"></span> อัปเดตข้อมูลล่าสุดแล้ว';
-        updateKPIs();
-        renderDashboard();
+        processData(formattedRows, false);
       };
 
       const script = document.createElement('script');
       script.src = `https://google.com{SHEET_ID}/gviz/tq?gid=${GID}&tqx=out:json`;
-      script.onerror = function() {
+      script.onerror = () => {
         clearTimeout(timeoutId);
-        statusEl.className = 'status error';
-        statusEl.innerHTML = '<span class="dot"></span> Error: ไม่สามารถเชื่อมต่ออินเทอร์เน็ตได้';
+        showError('เชื่อมต่อ Google Sheets ไม่ได้');
       };
       document.body.appendChild(script);
     }
 
-    function updateKPIs() {
-      const companies = new Set(rawRows.map(r => r[0].trim()));
-      const stores = new Set(rawRows.map(r => r[1].trim()));
-      let grandTotal = 0;
-      let activeMonths = 0;
+    function showError(msg) {
+      const statusEl = document.getElementById('statusText');
+      statusEl.className = 'status error';
+      statusEl.innerHTML = `<span class="dot"></span> ${msg}`;
+    }
 
-      MONTHS_EN.forEach((_, idx) => {
-        const monthSum = rawRows.reduce((sum, r) => sum + cleanNum(r[idx + 3]), 0);
-        grandTotal += monthSum;
-        if (monthSum > 0) activeMonths++;
+    function processData(rows, hasHeaderRow) {
+      const statusEl = document.getElementById('statusText');
+      let lastCompany = '';
+      rawRows = [];
+
+      rows.forEach((r, idx) => {
+        if (hasHeaderRow && idx === 0) return;
+        const colA = (r[0] || '').toString().trim();
+        const colB = (r[1] || '').toString().trim();
+        if (colB === 'ร้านค้า' || colB === '') return;
+
+        if (colA !== '') lastCompany = colA;
+
+        if (lastCompany.includes('บริษัท')) {
+          const rowCopy = [...r];
+          rowCopy[0] = lastCompany;
+          rawRows.push(rowCopy);
+        }
       });
 
-      const avgMonth = activeMonths > 0 ? grandTotal / activeMonths : 0;
+      if (rawRows.length === 0) {
+        showError('ไม่พบข้อมูลในตาราง');
+        return;
+      }
 
-      document.getElementById('kpiTotal').innerText = formatBaht(grandTotal);
-      document.getElementById('kpiStores').innerText = `${stores.size} ร้านค้า`;
-      document.getElementById('kpiCompanies').innerText = `${companies.size} บริษัท`;
-      document.getElementById('kpiAvg').innerText = formatBaht(avgMonth);
-    }
-
-    function switchView(view) {
-      currentView = view;
-      document.getElementById('btnStore').classList.toggle('active', view === 'store');
-      document.getElementById('btnMonth').classList.toggle('active', view === 'month');
-      renderDashboard();
-    }
-
-    function renderDashboard() {
-      let labels = [];
-      let values = [];
-      let listHTML = '';
-
-      if (currentView === 'month') {
-        labels = MONTHS_TH;
-        values = MONTHS_EN.map((_, idx) => rawRows.reduce((sum, r) => sum + cleanNum(r[idx + 3]), 0));
-        
-        labels.forEach((m, i) => {
-          const val = values[i];
-          const badge = val > 0 ? `<span class="badge done">สรุปยอดแล้ว</span>` : `<span class="badge wait">รอสรุปยอด</span>`;
-          listHTML += `
-            <div class="list-item">
-              <div class="list-label">${m}</div>
-              <div>${badge}</div>
-              <div class="list-amount">${formatBaht(val)}</div>
-            </div>`;
-        });
-      } else {
-        const storeMap = {};
-        rawRows.forEach(r => {
-          const storeName = r[1].trim();
-          // รวมยอดขายตั้งแต่คอลัมน์ D (index 3) ถึง O (index 14)
-          const rowSum = MONTHS_EN.reduce((s, _, idx) => s + cleanNum(r[idx + 3]), 0);
-          storeMap[storeName] = (storeMap[storeName] || 0) + rowSum;
-        });
-
+      statusEl.className = 'status success';
+      statusEl.innerHTML = '<span class="dot"></span> อัปเดตแล้ว';
+      updateKPIs();
