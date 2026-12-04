@@ -4,11 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sales Performance Dashboard</title>
-  <!-- แก้ไขลิงก์ Google Fonts (Prompt) -->
   <link href="https://googleapis.com" rel="stylesheet">
-  <!-- แก้ไขลิงก์ Chart.js และ PapaParse -->
   <script src="https://jsdelivr.net"></script>
-  <script src="https://cloudflare.com"></script>
   <style>
     * { box-sizing: border-box; font-family: 'Prompt', sans-serif; margin: 0; padding: 0; }
     body { background-color: #f8f9fc; color: #1e293b; padding: 16px; }
@@ -93,9 +90,6 @@
   <script>
     const SHEET_ID = '1xyTW8268VL2Hn6CY161bN8rWagp-LMOUxDEpsPTER3s';
     const GID = '937032857';
-    // แก้ไขลิงก์สำหรับดึงไฟล์ CSV จาก Google Sheets ให้ถูกต้อง
-    const CSV_URL = `https://google.com{SHEET_ID}/gviz/tq?tqx=out:csv&gid=${GID}`;
-
     const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
     
@@ -104,48 +98,72 @@
     let chartInstance = null;
 
     const cleanNum = (val) => {
-      if (!val || val === '-' || val.toString().trim() === '') return 0;
+      if (val === null || val === undefined || val === '-' || val.toString().trim() === '') return 0;
+      if (typeof val === 'number') return val;
       return parseFloat(val.toString().replace(/,/g, '').trim()) || 0;
     };
 
     const formatBaht = (num) => '฿' + Math.round(num).toLocaleString('th-TH');
 
+    // ใช้ JSONP ดึงข้อมูลตรงจาก Google Sheets (แก้ปัญหาค้างหน้าโหลดและ CORS 100%)
     function loadData() {
       const statusEl = document.getElementById('statusText');
-      Papa.parse(CSV_URL, {
-        download: true,
-        header: false,
-        skipEmptyLines: true,
-        complete: function(results) {
-          const rows = results.data;
-          if (!rows || rows.length < 2 || (rows[0][0] && rows[0][0].includes('<!DOCTYPE'))) {
-            statusEl.className = 'status error';
-            statusEl.innerHTML = '<span class="dot"></span> Error: กรุณาเปิดแชร์ไฟล์ Google Sheets เป็น "ทุกคนที่มีลิงก์"';
-            return;
-          }
-
-          rawRows = rows.slice(1).filter(r => r[0] && r[0].includes('บริษัท'));
-          if (rawRows.length === 0) {
-            statusEl.className = 'status error';
-            statusEl.innerHTML = '<span class="dot"></span> ไม่พบข้อมูลในตาราง (ตรวจสอบชื่อแท็บ/GID)';
-            return;
-          }
-
-          statusEl.className = 'status success';
-          statusEl.innerHTML = '<span class="dot"></span> อัปเดตข้อมูลล่าสุดแล้ว';
-          updateKPIs();
-          renderDashboard();
-        },
-        error: function(err) {
+      
+      // ตั้งเวลาตรวจสอบหากโหลดเกิน 8 วินาที (เช่น ไฟล์ไม่ได้เปิดแชร์)
+      const timeoutId = setTimeout(() => {
+        if (rawRows.length === 0) {
           statusEl.className = 'status error';
-          statusEl.innerHTML = '<span class="dot"></span> Error: ไม่สามารถเชื่อมต่อ Google Sheets ได้';
+          statusEl.innerHTML = '<span class="dot"></span> Error: หมดเวลาเชื่อมต่อ (ตรวจสอบการเปิดแชร์ไฟล์ Google Sheets)';
         }
-      });
+      }, 8000);
+
+      window.google = window.google || {};
+      window.google.visualization = window.google.visualization || {};
+      window.google.visualization.Query = window.google.visualization.Query || {};
+      
+      window.google.visualization.Query.setResponse = function(response) {
+        clearTimeout(timeoutId);
+        
+        if (!response || response.status === 'error') {
+          statusEl.className = 'status error';
+          statusEl.innerHTML = '<span class="dot"></span> Error: กรุณาเปิดแชร์ไฟล์ Google Sheets เป็น "ทุกคนที่มีลิงก์"';
+          return;
+        }
+
+        const tableRows = response.table.rows || [];
+        // แปลงโครงสร้างข้อมูล JSON ของ Google Sheets ให้อยู่ในรูป Array ปกติ
+        const formattedRows = tableRows.map(row => 
+          (row.c || []).map(cell => (cell && cell.v !== null && cell.v !== undefined) ? cell.v : '')
+        );
+
+        // กรองแถวที่มีคำว่า "บริษัท" ในคอลัมน์แรก (คอลัมน์ A)
+        rawRows = formattedRows.filter(r => r[0] && r[0].toString().includes('บริษัท'));
+
+        if (rawRows.length === 0) {
+          statusEl.className = 'status error';
+          statusEl.innerHTML = '<span class="dot"></span> ไม่พบข้อมูลที่มีคำว่า "บริษัท" ในคอลัมน์ A (ตรวจสอบ GID หรือข้อมูล)';
+          return;
+        }
+
+        statusEl.className = 'status success';
+        statusEl.innerHTML = '<span class="dot"></span> อัปเดตข้อมูลล่าสุดแล้ว';
+        updateKPIs();
+        renderDashboard();
+      };
+
+      const script = document.createElement('script');
+      script.src = `https://google.com{SHEET_ID}/gviz/tq?gid=${GID}&tqx=out:json`;
+      script.onerror = function() {
+        clearTimeout(timeoutId);
+        statusEl.className = 'status error';
+        statusEl.innerHTML = '<span class="dot"></span> Error: ไม่สามารถเชื่อมต่ออินเทอร์เน็ตหรือ Google Sheets ได้';
+      };
+      document.body.appendChild(script);
     }
 
     function updateKPIs() {
-      const companies = new Set(rawRows.map(r => r[0].trim()));
-      const stores = new Set(rawRows.map(r => (r[1] || '').trim()).filter(Boolean));
+      const companies = new Set(rawRows.map(r => r[0].toString().trim()));
+      const stores = new Set(rawRows.map(r => (r[1] || '').toString().trim()).filter(Boolean));
       let grandTotal = 0;
       let activeMonths = 0;
 
@@ -192,8 +210,7 @@
       } else {
         const storeMap = {};
         rawRows.forEach(r => {
-          const storeName = (r[1] || 'ไม่ระบุร้านค้า').trim();
-          // คำนวณยอดรวมจากคอลัมน์ที่ 15 หรือรวมจาก 12 เดือนหากคอลัมน์ 15 ว่าง
+          const storeName = (r[1] || 'ไม่ระบุร้านค้า').toString().trim();
           const colTotal = cleanNum(r[15]);
           const rowSum = colTotal > 0 ? colTotal : MONTHS_EN.reduce((s, _, idx) => s + cleanNum(r[idx + 3]), 0);
           storeMap[storeName] = (storeMap[storeName] || 0) + rowSum;
@@ -205,31 +222,3 @@
         labels.forEach((store, i) => {
           const val = values[i];
           listHTML += `
-            <div class="list-item">
-              <div class="list-label">${store}</div>
-              <div><span class="badge done">Active</span></div>
-              <div class="list-amount">${formatBaht(val)}</div>
-            </div>`;
-        });
-      }
-
-      document.getElementById('listContainer').innerHTML = listHTML;
-      renderChart(labels, values);
-    }
-
-    function renderChart(labels, data) {
-      const ctx = document.getElementById('mainChart').getContext('2d');
-      if (chartInstance) chartInstance.destroy();
-      
-      chartInstance = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: labels,
-          datasets: [{
-            data: data,
-            backgroundColor: '#6366f1',
-            borderRadius: 6,
-            barPercentage: 0.6
-          }]
-        },
-        options: {
