@@ -105,15 +105,13 @@
 
     const formatBaht = (num) => '฿' + Math.round(num).toLocaleString('th-TH');
 
-    // ใช้ JSONP ดึงข้อมูลตรงจาก Google Sheets (แก้ปัญหาค้างหน้าโหลดและ CORS 100%)
     function loadData() {
       const statusEl = document.getElementById('statusText');
       
-      // ตั้งเวลาตรวจสอบหากโหลดเกิน 8 วินาที (เช่น ไฟล์ไม่ได้เปิดแชร์)
       const timeoutId = setTimeout(() => {
         if (rawRows.length === 0) {
           statusEl.className = 'status error';
-          statusEl.innerHTML = '<span class="dot"></span> Error: หมดเวลาเชื่อมต่อ (ตรวจสอบการเปิดแชร์ไฟล์ Google Sheets)';
+          statusEl.innerHTML = '<span class="dot"></span> Error: หมดเวลาเชื่อมต่อ (กรุณาเช็กการเปิดแชร์ไฟล์ Google Sheets)';
         }
       }, 8000);
 
@@ -131,17 +129,36 @@
         }
 
         const tableRows = response.table.rows || [];
-        // แปลงโครงสร้างข้อมูล JSON ของ Google Sheets ให้อยู่ในรูป Array ปกติ
         const formattedRows = tableRows.map(row => 
           (row.c || []).map(cell => (cell && cell.v !== null && cell.v !== undefined) ? cell.v : '')
         );
 
-        // กรองแถวที่มีคำว่า "บริษัท" ในคอลัมน์แรก (คอลัมน์ A)
-        rawRows = formattedRows.filter(r => r[0] && r[0].toString().includes('บริษัท'));
+        // จัดการการผสานเซลล์ (Merge Cells) ในคอลัมน์ A (ชื่อบริษัท)
+        let lastCompany = '';
+        rawRows = [];
+
+        formattedRows.forEach(r => {
+          const colA = (r[0] || '').toString().trim();
+          const colB = (r[1] || '').toString().trim();
+          
+          // ข้ามแถวหัวตาราง
+          if (colB === 'ร้านค้า') return;
+
+          if (colA !== '') {
+            lastCompany = colA;
+          }
+
+          // เก็บข้อมูลเฉพาะแถวที่มีชื่อบริษัทและชื่อร้านค้า
+          if (lastCompany.includes('บริษัท') && colB !== '') {
+            const rowCopy = [...r];
+            rowCopy[0] = lastCompany; // เติมชื่อบริษัทให้แถวที่ถูก Merge ไว้
+            rawRows.push(rowCopy);
+          }
+        });
 
         if (rawRows.length === 0) {
           statusEl.className = 'status error';
-          statusEl.innerHTML = '<span class="dot"></span> ไม่พบข้อมูลที่มีคำว่า "บริษัท" ในคอลัมน์ A (ตรวจสอบ GID หรือข้อมูล)';
+          statusEl.innerHTML = '<span class="dot"></span> ไม่พบข้อมูลร้านค้าในตาราง';
           return;
         }
 
@@ -156,14 +173,14 @@
       script.onerror = function() {
         clearTimeout(timeoutId);
         statusEl.className = 'status error';
-        statusEl.innerHTML = '<span class="dot"></span> Error: ไม่สามารถเชื่อมต่ออินเทอร์เน็ตหรือ Google Sheets ได้';
+        statusEl.innerHTML = '<span class="dot"></span> Error: ไม่สามารถเชื่อมต่ออินเทอร์เน็ตได้';
       };
       document.body.appendChild(script);
     }
 
     function updateKPIs() {
-      const companies = new Set(rawRows.map(r => r[0].toString().trim()));
-      const stores = new Set(rawRows.map(r => (r[1] || '').toString().trim()).filter(Boolean));
+      const companies = new Set(rawRows.map(r => r[0].trim()));
+      const stores = new Set(rawRows.map(r => r[1].trim()));
       let grandTotal = 0;
       let activeMonths = 0;
 
@@ -210,15 +227,9 @@
       } else {
         const storeMap = {};
         rawRows.forEach(r => {
-          const storeName = (r[1] || 'ไม่ระบุร้านค้า').toString().trim();
-          const colTotal = cleanNum(r[15]);
-          const rowSum = colTotal > 0 ? colTotal : MONTHS_EN.reduce((s, _, idx) => s + cleanNum(r[idx + 3]), 0);
+          const storeName = r[1].trim();
+          // รวมยอดขายตั้งแต่คอลัมน์ D (index 3) ถึง O (index 14)
+          const rowSum = MONTHS_EN.reduce((s, _, idx) => s + cleanNum(r[idx + 3]), 0);
           storeMap[storeName] = (storeMap[storeName] || 0) + rowSum;
         });
 
-        labels = Object.keys(storeMap);
-        values = Object.values(storeMap);
-
-        labels.forEach((store, i) => {
-          const val = values[i];
-          listHTML += `
