@@ -90,7 +90,6 @@
 </div>
 
 <script>
-    // ลิงก์ CSV จาก Google Sheets ของคุณ
     const SHEET_ID = '1xyTW8268VL2Hn6CY161bN8rWagp-LMOUxDEpsPTER3s';
     const GID = '937032857';
     const CSV_URL = `https://google.com{SHEET_ID}/gviz/tq?tqx=out:csv&gid=${GID}`;
@@ -103,42 +102,53 @@
     let chartInstance = null;
 
     const cleanNum = (val) => {
-        if (!val || val === '-' || val.trim() === '') return 0;
+        if (!val || val === '-' || val.toString().trim() === '') return 0;
         return parseFloat(val.toString().replace(/,/g, '').trim()) || 0;
     };
 
     const formatBaht = (num) => '฿' + Math.round(num).toLocaleString('th-TH');
 
-    async function loadData() {
+    function loadData() {
         const statusEl = document.getElementById('statusText');
-        try {
-            const response = await fetch(CSV_URL);
-            if (!response.ok) throw new Error('Network error');
-            const csvText = await response.text();
-
-            Papa.parse(csvText, {
-                header: false,
-                skipEmptyLines: true,
-                complete: function(results) {
-                    const rows = results.data;
-                    // กรองเฉพาะแถวที่มีข้อมูลบริษัท (ข้ามแถวหัวตาราง)
-                    rawRows = rows.slice(1).filter(r => r[0] && r[0].includes('บริษัท'));
-                    
-                    statusEl.className = 'status success';
-                    statusEl.innerHTML = '<span class="dot"></span> อัปเดตข้อมูลล่าสุดแล้ว';
-                    
-                    updateKPIs();
-                    renderDashboard();
+        
+        // ใช้ Papa.parse ดึงข้อมูลตรงจาก URL (แก้ปัญหาค้างหน้าโหลดและ CORS)
+        Papa.parse(CSV_URL, {
+            download: true,
+            header: false,
+            skipEmptyLines: true,
+            complete: function(results) {
+                const rows = results.data;
+                
+                // ตรวจสอบว่าได้ข้อมูลจริงหรือไม่ (ถ้าไฟล์ไม่ได้เปิดแชร์ Google จะส่งหน้า Login กลับมา)
+                if (!rows || rows.length < 2 || (rows[0][0] && rows[0][0].includes('<!DOCTYPE'))) {
+                    statusEl.className = 'status error';
+                    statusEl.innerHTML = '<span class="dot"></span> Error: กรุณาเปิดแชร์ไฟล์ Google Sheets เป็น "ทุกคนที่มีลิงก์"';
+                    return;
                 }
-            });
-        } catch (err) {
-            statusEl.className = 'status error';
-            statusEl.innerHTML = '<span class="dot"></span> Error: กรุณาเปิดสิทธิ์แชร์ไฟล์ Google Sheets เป็นสาธารณะ';
-        }
+
+                // กรองเฉพาะแถวที่มีข้อมูลบริษัท
+                rawRows = rows.slice(1).filter(r => r[0] && r[0].includes('บริษัท'));
+                
+                if (rawRows.length === 0) {
+                    statusEl.className = 'status error';
+                    statusEl.innerHTML = '<span class="dot"></span> ไม่พบข้อมูลในตาราง (ตรวจสอบชื่อแท็บ/GID)';
+                    return;
+                }
+
+                statusEl.className = 'status success';
+                statusEl.innerHTML = '<span class="dot"></span> อัปเดตข้อมูลล่าสุดแล้ว';
+                
+                updateKPIs();
+                renderDashboard();
+            },
+            error: function(err) {
+                statusEl.className = 'status error';
+                statusEl.innerHTML = '<span class="dot"></span> Error: ไม่สามารถเชื่อมต่อ Google Sheets ได้';
+            }
+        });
     }
 
     function updateKPIs() {
-        // โครงสร้างคอลัมน์: [0]บริษัท, [1]ร้านค้า, [2]จังหวัด, [3..14]Jan..Dec, [15]ยอดขายรวม
         const companies = new Set(rawRows.map(r => r[0].trim()));
         const stores = new Set(rawRows.map(r => r[1].trim()));
         
@@ -188,7 +198,6 @@
                     </div>`;
             });
         } else {
-            // รวมยอดตามชื่อร้านค้า (เช่น ร้านเอ, ร้านบี, ...)
             const storeMap = {};
             rawRows.forEach(r => {
                 const storeName = r[1].trim();
@@ -223,3 +232,24 @@
             data: {
                 labels: labels,
                 datasets: [{
+                    data: data,
+                    backgroundColor: '#6366f1',
+                    borderRadius: 6,
+                    barPercentage: 0.6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false }, border: { display: false } },
+                    y: { display: false, beginAtZero: true }
+                }
+            }
+        });
+    }
+
+    // เรียกทำงานทันทีที่โหลดหน้าเว็บเสร็จ
+    window.addEventListener('DOMContentLoaded', loadData);
+</script>
