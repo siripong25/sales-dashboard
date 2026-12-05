@@ -64,6 +64,7 @@
   <div class="container">
     <div class="header">
       <h1>Sales Dashboard 2569</h1>
+      <!-- จุดแสดงเวลาอัปเดตมุมขวาบน -->
       <div id="statusText" class="status loading"><span class="dot"></span> กำลังโหลด...</div>
     </div>
     
@@ -131,7 +132,28 @@
       statusEl.innerHTML = `<span class="dot"></span> ${msg}`;
     }
 
-    // ดึงข้อมูลจาก Google Sheets สำหรับ GitHub Pages
+    // ฟังก์ชันดึงเวลาอัปเดตจากช่อง Q2 ของชีต Stock
+    async function fetchStockUpdateTime() {
+      const statusEl = document.getElementById('statusText');
+      const url = `https://google.com{SHEET_ID}/gviz/tq?tqx=out:json&sheet=Stock&range=Q2`;
+      try {
+        const res = await fetch(url);
+        const text = await res.text();
+        const json = JSON.parse(text.substring(47, text.length - 2));
+        const cell = json.table.rows[0]?.c[0];
+        // ใช้ค่าที่แสดงผล (f) หรือค่าดิบ (v) จากช่อง Q2
+        const updateStr = cell ? (cell.f || cell.v) : 'เชื่อมต่อสำเร็จ';
+        
+        statusEl.className = 'status success';
+        statusEl.innerHTML = `<span class="dot"></span> ${updateStr}`;
+      } catch (err) {
+        console.error('Error fetching Q2:', err);
+        statusEl.className = 'status success';
+        statusEl.innerHTML = `<span class="dot"></span> เชื่อมต่อสำเร็จ`;
+      }
+    }
+
+    // ดึงข้อมูลหลักของ Dashboard
     function loadSheetData() {
       const timeoutId = setTimeout(() => {
         if (rawRows.length === 0) {
@@ -150,55 +172,27 @@
           return;
         }
 
-        const tableRows = response.table.rows || [];
-        const formattedRows = tableRows.map(row => 
-          (row.c || []).map(cell => (cell && cell.v !== null && cell.v !== undefined) ? cell.v : '')
-        );
+        // เรียกแสดงเวลาอัปเดตจากชีต Stock ช่อง Q2
+        fetchStockUpdateTime();
 
-        processData(formattedRows);
+        const tableRows = response.table.rows || [];
+        rawRows = tableRows.map(r => (r.c || []).map(cell => cell ? (cell.v ?? '') : ''));
+        
+        if (typeof renderDashboard === 'function') {
+          renderDashboard();
+        }
       };
 
       const script = document.createElement('script');
-      script.src = `https://google.com{SHEET_ID}/gviz/tq?gid=${GID}&tqx=out:json&_=${Date.now()}`;
+      script.src = `https://google.com{SHEET_ID}/gviz/tq?tqx=out:json&gid=${GID}`;
       script.onerror = () => {
         clearTimeout(timeoutId);
-        showError('เชื่อมต่อ Google Sheets ไม่ได้');
+        showError('เชื่อมต่อ Google Sheets ไม่สำเร็จ');
       };
       document.body.appendChild(script);
     }
 
-    function processData(rows) {
-      const statusEl = document.getElementById('statusText');
-      let lastCompany = '';
-      rawRows = [];
-
-      rows.forEach((r) => {
-        const colA = (r[0] || '').toString().trim();
-        const colB = (r[1] || '').toString().trim();
-        
-        // ข้ามแถวหัวตารางและแถวที่ไม่มีชื่อร้านค้า
-        if (colB === 'ร้านค้า' || colB === '') return;
-
-        // จำชื่อบริษัทจากแถวบนลงมา (รองรับการ Merge Cells ในคอลัมน์ A)
-        if (colA !== '') lastCompany = colA;
-
-        if (lastCompany.includes('บริษัท')) {
-          const rowCopy = [...r];
-          rowCopy[0] = lastCompany;
-          rawRows.push(rowCopy);
-        }
-      });
-
-      if (rawRows.length === 0) {
-        showError('ไม่พบข้อมูลในตาราง');
-        return;
-      }
-
-      statusEl.className = 'status success';
-      statusEl.innerHTML = '<span class="dot"></span> อัปเดตแล้ว';
-      updateKPIs();
-      renderDashboard();
-    }
-
-    function updateKPIs() {
-      const companies = new Set(rawRows.map(r => r[0].trim()));
+    // เริ่มทำงานเมื่อเปิดหน้าเว็บ
+    window.addEventListener('DOMContentLoaded', loadSheetData);
+  </script>
+</body>
